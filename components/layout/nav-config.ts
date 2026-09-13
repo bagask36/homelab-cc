@@ -1,4 +1,5 @@
 import {
+  Archive,
   BrainCircuit,
   Cloud,
   Container,
@@ -44,6 +45,7 @@ export const navGroups: NavGroup[] = [
   {
     label: "Apps",
     items: [
+      { title: "Backups", href: "/backups", icon: Archive },
       { title: "Ollama", href: "/ollama", icon: BrainCircuit },
       { title: "Tunnel", href: "/tunnel", icon: Cloud },
     ],

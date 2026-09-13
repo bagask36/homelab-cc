@@ -12,6 +12,11 @@ export const auditActionSchema = z.enum([
   "tunnel.config.import",
   "ollama.apikey.create",
   "ollama.apikey.revoke",
+  "backup.job.create",
+  "backup.job.update",
+  "backup.job.delete",
+  "backup.job.run",
+  "backup.history.delete",
 ]);
 
 export const auditLogSchema = z.object({
@@ -60,5 +65,15 @@ export function auditActionLabel(action: AuditAction): string {
       return "Create Ollama API key";
     case "ollama.apikey.revoke":
       return "Revoke Ollama API key";
+    case "backup.job.create":
+      return "Create backup job";
+    case "backup.job.update":
+      return "Update backup job";
+    case "backup.job.delete":
+      return "Delete backup job";
+    case "backup.job.run":
+      return "Run backup job";
+    case "backup.history.delete":
+      return "Delete backup file";
   }
 }

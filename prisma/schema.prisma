@@ -68,3 +68,69 @@ model ApiKey {
 
   @@index([revokedAt])
 }
+
+enum BackupType {
+  DATABASE
+  FILES
+  FULL
+}
+
+enum DatabaseType {
+  POSTGRES
+  MYSQL
+  MONGODB
+  SQLITE
+  NONE
+}
+
+enum BackupStatus {
+  PENDING
+  RUNNING
+  SUCCESS
+  FAILED
+}
+
+model BackupJob {
+  id              String         @id @default(cuid())
+  name            String
+  containerId     String?
+  containerName   String
+  backupType      BackupType     @default(FULL)
+  databaseType    DatabaseType   @default(NONE)
+  dbContainerId   String?
+  dbContainerName String?
+  dbUser          String?
+  dbName          String?
+  dbPassword      String?
+  filePath        String?
+  cronSchedule    String         @default("0 2 * * *")
+  retentionDays   Int            @default(7)
+  enabled         Boolean        @default(true)
+  lastRunAt       DateTime?      @db.Timestamptz(3)
+  lastStatus      BackupStatus?
+  nextRunAt       DateTime?      @db.Timestamptz(3)
+  createdAt       DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime       @updatedAt @db.Timestamptz(3)
+
+  histories       BackupHistory[]
+
+  @@index([enabled])
+}
+
+model BackupHistory {
+  id            String       @id @default(cuid())
+  jobId         String
+  job           BackupJob    @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  status        BackupStatus @default(PENDING)
+  fileName      String?
+  filePath      String?
+  fileSizeBytes Float?
+  durationMs    Int?
+  errorMessage  String?
+  startedAt     DateTime     @default(now()) @db.Timestamptz(3)
+  completedAt   DateTime?    @db.Timestamptz(3)
+
+  @@index([jobId])
+  @@index([startedAt(sort: Desc)])
+}
+
