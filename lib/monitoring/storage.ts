@@ -38,6 +38,17 @@ const IGNORED_DISPLAY_PREFIXES = [
   "/snap",
   "/var/lib/docker",
   "/var/lib/containers",
+  "/var/lib/containerd",
+  "/srv/docker",
+  "/opt/docker",
+];
+
+const IGNORED_PATH_PATTERNS = [
+  /\/overlay(?:2|fs)\//,
+  /\/rootfs\//,
+  /\/docker\/engine\//,
+  /\/containerd\//,
+  /\/containers\/storage\//,
 ];
 
 export type StorageMetrics = {
@@ -72,10 +83,15 @@ function isHostScoped(mount: string, hostRoot: string): boolean {
 
 function isIgnoredDisplayMount(displayMount: string): boolean {
   if (IGNORED_MOUNT_POINTS.has(displayMount)) return true;
-  return IGNORED_DISPLAY_PREFIXES.some(
-    (prefix) =>
-      displayMount === prefix || displayMount.startsWith(`${prefix}/`)
-  );
+  if (
+    IGNORED_DISPLAY_PREFIXES.some(
+      (prefix) =>
+        displayMount === prefix || displayMount.startsWith(`${prefix}/`)
+    )
+  ) {
+    return true;
+  }
+  return IGNORED_PATH_PATTERNS.some((pattern) => pattern.test(displayMount));
 }
 
 export async function getStorageMetrics(): Promise<StorageMetrics> {
