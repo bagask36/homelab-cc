@@ -4,7 +4,13 @@ import { alertTypeSchema, type AlertType } from "@/types/alert";
 import type { AlertRuleView } from "@/types/notification";
 
 /** Types whose rule carries numeric percent thresholds. */
-export const THRESHOLD_ALERT_TYPES: AlertType[] = ["cpu", "memory", "storage"];
+export const THRESHOLD_ALERT_TYPES: AlertType[] = [
+  "cpu",
+  "memory",
+  "storage",
+  "temperature",
+  "disk",
+];
 
 const CACHE_TTL_MS = 10_000;
 
@@ -12,7 +18,11 @@ let cache: { rules: Record<AlertType, AlertRuleView>; at: number } | null = null
 
 export function defaultAlertRule(type: AlertType): AlertRuleView {
   const thresholds =
-    type === "cpu" || type === "memory" || type === "storage"
+    type === "cpu" ||
+    type === "memory" ||
+    type === "storage" ||
+    type === "temperature" ||
+    type === "disk"
       ? ALERT_THRESHOLDS[type]
       : null;
 
@@ -22,7 +32,7 @@ export function defaultAlertRule(type: AlertType): AlertRuleView {
     warningThreshold: thresholds?.warning ?? null,
     criticalThreshold: thresholds?.critical ?? null,
     // CPU spikes are common, so require it to stay high a bit longer.
-    forSeconds: type === "cpu" ? 300 : 60,
+    forSeconds: type === "cpu" || type === "temperature" ? 300 : 60,
     mutedUntil: null,
   };
 }

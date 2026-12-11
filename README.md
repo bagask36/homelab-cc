@@ -11,6 +11,7 @@ Built with Next.js, TypeScript, Tailwind CSS, Prisma, and PostgreSQL.
 - **Services** — health checks for Docker, PostgreSQL, Redis, Ollama, Open WebUI, Nginx Proxy Manager, Cloudflare Tunnel
 - **Ollama** — load/unload models, run prompts, generate API keys for other apps
 - **Tunnel** — ingress rules, import/apply `config.yml`, reload cloudflared
+- **Hardware** — CPU/sensor temperatures and disk SMART health (status, temperature, bad sectors, NVMe wear)
 - **Alerts** — CPU, memory, storage, services, containers, tunnel; editable thresholds, mutes, history, and notifications to Telegram, Discord, ntfy or a webhook
 - **History** — metric snapshots in PostgreSQL (live / 1h / 6h / 24h / 7d / 30d)
 - **Auth** — username/password, httpOnly JWT cookie
@@ -204,6 +205,14 @@ On **Alerts**, add a notification channel (Telegram, Discord, ntfy or a generic 
 Under **Alert rules** you can change the warning/critical thresholds for CPU, memory and storage, disable a check, or mute its notifications for 1 h – 7 days. Alerts that fired are kept in **Alert history** for 90 days. Requires `DATABASE_URL`; run `npx prisma migrate deploy` (the Compose `migrate` service does this) after updating.
 
 Webhook channels receive a JSON body (`event`, `severity`, `title`, `message`, `type`, `source`, `hostname`, `startedAt`, `resolvedAt`, `sentAt`). With a signing secret, verify `X-Homelab-Signature: sha256=<HMAC-SHA256 of the raw body>`.
+
+## Disk health (SMART)
+
+The **Hardware** page shows CPU and other hwmon temperatures (no setup needed) and, per disk, SMART status, temperature, power-on time, bad sectors (SATA) or wear and media errors (NVMe). SMART data is read with `smartctl` (installed in the image) every 5 minutes; disks in standby are not woken.
+
+Docker blocks raw disk access by default, so in `docker-compose.yml` uncomment `cap_add` and `devices` under `homelab-dashboard` and list your disks (`lsblk -d -o NAME,TYPE`), for example `/dev/sda` and `/dev/nvme0`, then `docker compose up -d`. Running outside Docker as a non-root user, set `SMARTCTL_SUDO=true` and allow `smartctl` in sudoers (`youruser ALL=(root) NOPASSWD: /usr/sbin/smartctl`). `SMARTCTL_PATH` overrides the binary path.
+
+Two alert rules come with it: **CPU temperature** (80/90 °C by default) and **Disk health** (disk temperature 55/65 °C; a failed SMART check is always critical, bad sectors or NVMe media errors are a warning).
 
 ## Ollama API keys
 

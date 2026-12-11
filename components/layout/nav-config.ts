@@ -9,6 +9,7 @@ import {
   Network,
   Server,
   Settings,
+  Thermometer,
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
@@ -39,6 +40,7 @@ export const navGroups: NavGroup[] = [
       { title: "Services", href: "/services", icon: Server },
       { title: "Storage", href: "/storage", icon: HardDrive },
       { title: "Memory", href: "/memory", icon: MemoryStick },
+      { title: "Hardware", href: "/hardware", icon: Thermometer },
       { title: "Network", href: "/network", icon: Network },
     ],
   },

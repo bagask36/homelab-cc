@@ -8,7 +8,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { sendJson, useAlertRules } from "@/hooks/useAlertSettings";
-import { alertTypeLabel } from "@/types/alert";
+import { alertTypeLabel, type AlertType } from "@/types/alert";
+
+function unitFor(type: AlertType) {
+  return type === "temperature" || type === "disk" ? "°C" : "%";
+}
 import type { AlertRuleView } from "@/types/notification";
 
 const selectClass =
@@ -155,6 +159,7 @@ export function AlertRulesPanel() {
                       <td className="py-2.5 pr-3">
                         {hasThresholds ? (
                           <ThresholdInput
+                            unit={unitFor(rule.type)}
                             label={`${alertTypeLabel(rule.type)} warning threshold`}
                             value={rule.warningThreshold}
                             onChange={(value) =>
@@ -170,6 +175,7 @@ export function AlertRulesPanel() {
                       <td className="py-2.5 pr-3">
                         {hasThresholds ? (
                           <ThresholdInput
+                            unit={unitFor(rule.type)}
                             label={`${alertTypeLabel(rule.type)} critical threshold`}
                             value={rule.criticalThreshold}
                             onChange={(value) =>
@@ -284,10 +290,12 @@ export function AlertRulesPanel() {
 
 function ThresholdInput({
   label,
+  unit,
   value,
   onChange,
 }: {
   label: string;
+  unit: string;
   value: number | null;
   onChange: (value: number) => void;
 }) {
@@ -302,7 +310,7 @@ function ThresholdInput({
         value={value ?? ""}
         onChange={(e) => onChange(Number(e.target.value))}
       />
-      <span className="text-xs text-muted-foreground">%</span>
+      <span className="text-xs text-muted-foreground">{unit}</span>
     </div>
   );
 }

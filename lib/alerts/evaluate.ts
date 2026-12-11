@@ -2,6 +2,7 @@ import { getCloudflareTunnelHealth } from "@/lib/cloudflare/client";
 import { getDockerMetrics } from "@/lib/docker/containers";
 import { getServicesHealth } from "@/lib/monitoring/services";
 import { getStorageMetrics } from "@/lib/monitoring/storage";
+import { getHardwareHealth } from "@/lib/monitoring/hardware";
 import { getSystemMetrics } from "@/lib/monitoring/system";
 import { getAlertRules, isRuleMuted } from "@/lib/alerts/rules";
 import {
@@ -32,14 +33,21 @@ export async function getAlerts(): Promise<AlertsResponse> {
   const unavailableTypes: AlertType[] = [];
   const rules = await getAlertRules();
 
-  const [metricsResult, storageResult, dockerResult, servicesResult, tunnelResult] =
-    await Promise.allSettled([
-      getSystemMetrics(),
-      getStorageMetrics(),
-      getDockerMetrics(),
-      getServicesHealth(),
-      getCloudflareTunnelHealth(),
-    ]);
+  const [
+    metricsResult,
+    storageResult,
+    dockerResult,
+    servicesResult,
+    tunnelResult,
+    hardwareResult,
+  ] = await Promise.allSettled([
+    getSystemMetrics(),
+    getStorageMetrics(),
+    getDockerMetrics(),
+    getServicesHealth(),
+    getCloudflareTunnelHealth(),
+    getHardwareHealth(),
+  ]);
 
   if (metricsResult.status === "fulfilled") {
     alerts.push(...evaluateResourceAlerts(metricsResult.value, rules));
@@ -97,6 +105,21 @@ export async function getAlerts(): Promise<AlertsResponse> {
         : "Tunnel health unavailable"
     );
     unavailableTypes.push("tunnel");
+  }
+
+  if (hardwareResult.status === "fulfilled") {
+    const hardware = hardwareResult.value;
+    alerts.push(...evaluateTemperatureAlerts(hardware.cpu, rules.temperature));
+    alerts.push(...evaluateDiskAlerts(hardware.disks, rules.disk));
+    // Without a CPU sensor or SMART access these checks have no data.
+    if (hardware.cpu.main === null && hardware.cpu.max === null) {
+      unavailableTypes.push("temperature");
+    }
+    if (!hardware.smartAvailable) {
+      unavailableTypes.push("disk");
+    }
+  } else {
+    unavailableTypes.push("temperature", "disk");
   }
 
   const now = Date.now();
@@ -194,6 +217,86 @@ function evaluateStorageAlerts(
       source: "system",
     },
   ];
+}
+
+function evaluateTemperatureAlerts(
+  cpu: Awaited<ReturnType<typeof getHardwareHealth>>["cpu"],
+  rule: AlertRuleView
+): Alert[] {
+  const thresholds = ruleThresholds(rule);
+  const value = cpu.main ?? cpu.max;
+  if (!thresholds || value === null) return [];
+
+  const severity = resolveThresholdSeverity(value, thresholds);
+  if (!severity) return [];
+
+  return [
+    {
+      id: "cpu-temperature",
+      type: "temperature",
+      severity,
+      title:
+        severity === "critical"
+          ? "CPU temperature critical"
+          : "CPU temperature warning",
+      message: `CPU temperature is ${value.toFixed(0)}°C`,
+      source: "system",
+    },
+  ];
+}
+
+function evaluateDiskAlerts(
+  disks: Awaited<ReturnType<typeof getHardwareHealth>>["disks"],
+  rule: AlertRuleView
+): Alert[] {
+  const alerts: Alert[] = [];
+  const thresholds = ruleThresholds(rule);
+
+  for (const disk of disks) {
+    const label = `${disk.model} (${disk.device})`;
+
+    if (disk.smart === "failed") {
+      alerts.push({
+        id: `disk-smart-${disk.device}`,
+        type: "disk",
+        severity: "critical",
+        title: "Disk SMART failed",
+        message: `${label} reports a failing SMART health check. Back up its data and replace it.`,
+        source: disk.device,
+      });
+    } else if ((disk.badSectors ?? 0) > 0 || (disk.mediaErrors ?? 0) > 0) {
+      alerts.push({
+        id: `disk-errors-${disk.device}`,
+        type: "disk",
+        severity: "warning",
+        title: "Disk errors",
+        message:
+          disk.protocol === "nvme"
+            ? `${label} has ${disk.mediaErrors} media error(s)`
+            : `${label} has ${disk.badSectors} reallocated or pending sector(s)`,
+        source: disk.device,
+      });
+    }
+
+    if (thresholds && disk.temperature !== null) {
+      const severity = resolveThresholdSeverity(disk.temperature, thresholds);
+      if (severity) {
+        alerts.push({
+          id: `disk-temp-${disk.device}`,
+          type: "disk",
+          severity,
+          title:
+            severity === "critical"
+              ? "Disk temperature critical"
+              : "Disk temperature warning",
+          message: `${label} is at ${disk.temperature}°C`,
+          source: disk.device,
+        });
+      }
+    }
+  }
+
+  return alerts;
 }
 
 function evaluateContainerAlerts(
