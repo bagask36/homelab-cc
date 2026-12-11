@@ -28,15 +28,15 @@ model User {
 }
 
 model AuditLog {
-  id           String   @id @default(cuid())
-  timestamp    DateTime @default(now()) @db.Timestamptz(3)
-  userId       String
-  username     String
-  action       String
-  target       String
-  targetName   String?
-  success      Boolean
-  message      String?
+  id         String   @id @default(cuid())
+  timestamp  DateTime @default(now()) @db.Timestamptz(3)
+  userId     String
+  username   String
+  action     String
+  target     String
+  targetName String?
+  success    Boolean
+  message    String?
 
   @@index([timestamp(sort: Desc)])
 }
@@ -91,28 +91,28 @@ enum BackupStatus {
 }
 
 model BackupJob {
-  id              String         @id @default(cuid())
+  id              String        @id @default(cuid())
   name            String
   containerId     String?
   containerName   String
-  backupType      BackupType     @default(FULL)
-  databaseType    DatabaseType   @default(NONE)
+  backupType      BackupType    @default(FULL)
+  databaseType    DatabaseType  @default(NONE)
   dbContainerId   String?
   dbContainerName String?
   dbUser          String?
   dbName          String?
   dbPassword      String?
   filePath        String?
-  cronSchedule    String         @default("0 2 * * *")
-  retentionDays   Int            @default(7)
-  enabled         Boolean        @default(true)
-  lastRunAt       DateTime?      @db.Timestamptz(3)
+  cronSchedule    String        @default("0 2 * * *")
+  retentionDays   Int           @default(7)
+  enabled         Boolean       @default(true)
+  lastRunAt       DateTime?     @db.Timestamptz(3)
   lastStatus      BackupStatus?
-  nextRunAt       DateTime?      @db.Timestamptz(3)
-  createdAt       DateTime       @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime       @updatedAt @db.Timestamptz(3)
+  nextRunAt       DateTime?     @db.Timestamptz(3)
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @db.Timestamptz(3)
 
-  histories       BackupHistory[]
+  histories BackupHistory[]
 
   @@index([enabled])
 }
@@ -134,3 +134,51 @@ model BackupHistory {
   @@index([startedAt(sort: Desc)])
 }
 
+enum NotificationChannelType {
+  TELEGRAM
+  DISCORD
+  NTFY
+  WEBHOOK
+}
+
+model AlertRule {
+  id                String    @id @default(cuid())
+  type              String    @unique
+  enabled           Boolean   @default(true)
+  warningThreshold  Float?
+  criticalThreshold Float?
+  forSeconds        Int       @default(60)
+  mutedUntil        DateTime? @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
+}
+
+model NotificationChannel {
+  id           String                  @id @default(cuid())
+  name         String
+  type         NotificationChannelType
+  config       Json
+  minSeverity  String                  @default("warning")
+  sendResolved Boolean                 @default(true)
+  enabled      Boolean                 @default(true)
+  lastSentAt   DateTime?               @db.Timestamptz(3)
+  lastError    String?
+  createdAt    DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime                @updatedAt @db.Timestamptz(3)
+}
+
+model AlertEvent {
+  id         String    @id @default(cuid())
+  alertKey   String
+  type       String
+  severity   String
+  title      String
+  message    String
+  source     String?
+  startedAt  DateTime  @default(now()) @db.Timestamptz(3)
+  resolvedAt DateTime? @db.Timestamptz(3)
+  notifiedAt DateTime? @db.Timestamptz(3)
+
+  @@index([alertKey, resolvedAt])
+  @@index([startedAt(sort: Desc)])
+}

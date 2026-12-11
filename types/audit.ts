@@ -17,6 +17,11 @@ export const auditActionSchema = z.enum([
   "backup.job.delete",
   "backup.job.run",
   "backup.history.delete",
+  "alert.rules.update",
+  "notification.channel.create",
+  "notification.channel.update",
+  "notification.channel.delete",
+  "notification.channel.test",
 ]);
 
 export const auditLogSchema = z.object({
@@ -75,5 +80,15 @@ export function auditActionLabel(action: AuditAction): string {
       return "Run backup job";
     case "backup.history.delete":
       return "Delete backup file";
+    case "alert.rules.update":
+      return "Update alert rules";
+    case "notification.channel.create":
+      return "Add notification channel";
+    case "notification.channel.update":
+      return "Update notification channel";
+    case "notification.channel.delete":
+      return "Delete notification channel";
+    case "notification.channel.test":
+      return "Test notification channel";
   }
 }

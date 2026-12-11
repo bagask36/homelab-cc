@@ -6,6 +6,9 @@ import {
   TriangleAlertIcon,
 } from "lucide-react";
 
+import { AlertHistoryPanel } from "@/components/alerts/alert-history-panel";
+import { AlertRulesPanel } from "@/components/alerts/alert-rules-panel";
+import { NotificationChannelsPanel } from "@/components/alerts/notification-channels-panel";
 import { DashboardPanel } from "@/components/dashboard/panel";
 import { SummaryCard } from "@/components/dashboard/summary-card";
 import { StatusIndicator } from "@/components/shared/status-indicator";
@@ -22,7 +25,7 @@ export function AlertsOverview() {
       <div>
         <h2 className="text-2xl font-semibold tracking-tight">Alerts</h2>
         <p className="text-sm text-muted-foreground">
-          Live warnings for CPU, memory, storage, services, containers, and tunnel
+          Live warnings, notification channels, rules and history
         </p>
       </div>
 
@@ -86,6 +89,7 @@ export function AlertsOverview() {
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-sm font-medium">{alert.title}</p>
                     <Badge variant="outline">{alertTypeLabel(alert.type)}</Badge>
+                    {alert.muted && <Badge variant="secondary">Muted</Badge>}
                   </div>
                   <p className="text-sm text-muted-foreground">{alert.message}</p>
                   {alert.source && (
@@ -110,6 +114,12 @@ export function AlertsOverview() {
           </div>
         )}
       </DashboardPanel>
+
+      <NotificationChannelsPanel />
+
+      <AlertRulesPanel />
+
+      <AlertHistoryPanel />
     </div>
   );
 }

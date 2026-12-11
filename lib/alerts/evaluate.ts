@@ -3,16 +3,34 @@ import { getDockerMetrics } from "@/lib/docker/containers";
 import { getServicesHealth } from "@/lib/monitoring/services";
 import { getStorageMetrics } from "@/lib/monitoring/storage";
 import { getSystemMetrics } from "@/lib/monitoring/system";
+import { getAlertRules, isRuleMuted } from "@/lib/alerts/rules";
 import {
-  ALERT_THRESHOLDS,
   resolveThresholdSeverity,
+  type ThresholdLevels,
 } from "@/lib/alerts/thresholds";
-import type { Alert, AlertsResponse, AlertsSummary } from "@/types/alert";
+import type {
+  Alert,
+  AlertsResponse,
+  AlertsSummary,
+  AlertType,
+} from "@/types/alert";
+import type { AlertRuleView } from "@/types/notification";
+
+type Rules = Record<AlertType, AlertRuleView>;
+
+function ruleThresholds(rule: AlertRuleView): ThresholdLevels | null {
+  if (rule.warningThreshold == null || rule.criticalThreshold == null) {
+    return null;
+  }
+  return { warning: rule.warningThreshold, critical: rule.criticalThreshold };
+}
 
 export async function getAlerts(): Promise<AlertsResponse> {
   const timestamp = new Date().toISOString();
   const errors: string[] = [];
   const alerts: Alert[] = [];
+  const unavailableTypes: AlertType[] = [];
+  const rules = await getAlertRules();
 
   const [metricsResult, storageResult, dockerResult, servicesResult, tunnelResult] =
     await Promise.allSettled([
@@ -24,23 +42,28 @@ export async function getAlerts(): Promise<AlertsResponse> {
     ]);
 
   if (metricsResult.status === "fulfilled") {
-    alerts.push(...evaluateResourceAlerts(metricsResult.value));
+    alerts.push(...evaluateResourceAlerts(metricsResult.value, rules));
   } else {
     errors.push(
       metricsResult.reason instanceof Error
         ? metricsResult.reason.message
         : "System metrics unavailable"
     );
+    unavailableTypes.push("cpu", "memory");
   }
 
   if (storageResult.status === "fulfilled") {
-    alerts.push(...evaluateStorageAlerts(storageResult.value.summary.usagePercent));
+    alerts.push(...evaluateStorageAlerts(
+        storageResult.value.summary.usagePercent,
+        rules.storage
+      ));
   } else {
     errors.push(
       storageResult.reason instanceof Error
         ? storageResult.reason.message
         : "Storage metrics unavailable"
     );
+    unavailableTypes.push("storage");
   }
 
   if (dockerResult.status === "fulfilled") {
@@ -51,6 +74,7 @@ export async function getAlerts(): Promise<AlertsResponse> {
         ? dockerResult.reason.message
         : "Docker metrics unavailable"
     );
+    unavailableTypes.push("container");
   }
 
   if (servicesResult.status === "fulfilled") {
@@ -61,6 +85,7 @@ export async function getAlerts(): Promise<AlertsResponse> {
         ? servicesResult.reason.message
         : "Service health unavailable"
     );
+    unavailableTypes.push("service");
   }
 
   if (tunnelResult.status === "fulfilled") {
@@ -71,9 +96,16 @@ export async function getAlerts(): Promise<AlertsResponse> {
         ? tunnelResult.reason.message
         : "Tunnel health unavailable"
     );
+    unavailableTypes.push("tunnel");
   }
 
-  const sortedAlerts = sortAlerts(alerts);
+  const now = Date.now();
+  const enabledAlerts = alerts
+    .filter((alert) => rules[alert.type].enabled)
+    .map((alert) =>
+      isRuleMuted(rules[alert.type], now) ? { ...alert, muted: true } : alert
+    );
+  const sortedAlerts = sortAlerts(enabledAlerts);
   const summary = summarizeAlerts(sortedAlerts);
   const hasData = sortedAlerts.length > 0 || errors.length === 0;
   const status =
@@ -85,18 +117,23 @@ export async function getAlerts(): Promise<AlertsResponse> {
     summary,
     alerts: sortedAlerts,
     errors: errors.length > 0 ? errors : undefined,
+    unavailableTypes:
+      unavailableTypes.length > 0 ? unavailableTypes : undefined,
   };
 }
 
 function evaluateResourceAlerts(
-  metrics: Awaited<ReturnType<typeof getSystemMetrics>>
+  metrics: Awaited<ReturnType<typeof getSystemMetrics>>,
+  rules: Rules
 ): Alert[] {
   const alerts: Alert[] = [];
+  const cpuThresholds = ruleThresholds(rules.cpu);
+  const memoryThresholds = ruleThresholds(rules.memory);
 
-  if (metrics.cpu?.usage !== undefined) {
+  if (metrics.cpu?.usage !== undefined && cpuThresholds) {
     const severity = resolveThresholdSeverity(
       metrics.cpu.usage,
-      ALERT_THRESHOLDS.cpu
+      cpuThresholds
     );
 
     if (severity) {
@@ -111,10 +148,10 @@ function evaluateResourceAlerts(
     }
   }
 
-  if (metrics.memory?.usagePercent !== undefined) {
+  if (metrics.memory?.usagePercent !== undefined && memoryThresholds) {
     const severity = resolveThresholdSeverity(
       metrics.memory.usagePercent,
-      ALERT_THRESHOLDS.memory
+      memoryThresholds
     );
 
     if (severity) {
@@ -132,11 +169,16 @@ function evaluateResourceAlerts(
   return alerts;
 }
 
-function evaluateStorageAlerts(usagePercent: number): Alert[] {
-  const severity = resolveThresholdSeverity(
-    usagePercent,
-    ALERT_THRESHOLDS.storage
-  );
+function evaluateStorageAlerts(
+  usagePercent: number,
+  rule: AlertRuleView
+): Alert[] {
+  const thresholds = ruleThresholds(rule);
+  if (!thresholds) {
+    return [];
+  }
+
+  const severity = resolveThresholdSeverity(usagePercent, thresholds);
 
   if (!severity) {
     return [];
