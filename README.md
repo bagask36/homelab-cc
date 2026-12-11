@@ -11,7 +11,7 @@ Built with Next.js, TypeScript, Tailwind CSS, Prisma, and PostgreSQL.
 - **Services** — health checks for Docker, PostgreSQL, Redis, Ollama, Open WebUI, Nginx Proxy Manager, Cloudflare Tunnel
 - **Ollama** — load/unload models, run prompts, generate API keys for other apps
 - **Tunnel** — ingress rules, import/apply `config.yml`, reload cloudflared
-- **Alerts** — CPU, memory, storage, services, containers, tunnel
+- **Alerts** — CPU, memory, storage, services, containers, tunnel; editable thresholds, mutes, history, and notifications to Telegram, Discord, ntfy or a webhook
 - **History** — metric snapshots in PostgreSQL (live / 1h / 6h / 24h / 7d / 30d)
 - **Auth** — username/password, httpOnly JWT cookie
 
@@ -193,6 +193,17 @@ curl -I --max-time 10 https://dashboard.example.com
 ```
 
 You want `307` to `/login` (or `200` if already signed in), not a timeout.
+
+## Alert notifications
+
+On **Alerts**, add a notification channel (Telegram, Discord, ntfy or a generic webhook) and press **Test**. A background worker checks alerts every 30 seconds and sends:
+
+- **FIRING** once an alert has lasted longer than its rule's *Notify after* delay (CPU 5 min, others 1 min by default), and again if it escalates from warning to critical.
+- **RESOLVED** when it clears (optional per channel). Checks whose data source failed are never marked resolved.
+
+Under **Alert rules** you can change the warning/critical thresholds for CPU, memory and storage, disable a check, or mute its notifications for 1 h – 7 days. Alerts that fired are kept in **Alert history** for 90 days. Requires `DATABASE_URL`; run `npx prisma migrate deploy` (the Compose `migrate` service does this) after updating.
+
+Webhook channels receive a JSON body (`event`, `severity`, `title`, `message`, `type`, `source`, `hostname`, `startedAt`, `resolvedAt`, `sentAt`). With a signing secret, verify `X-Homelab-Signature: sha256=<HMAC-SHA256 of the raw body>`.
 
 ## Ollama API keys
 

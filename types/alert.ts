@@ -17,6 +17,7 @@ export const alertSchema = z.object({
   title: z.string(),
   message: z.string(),
   source: z.string().optional(),
+  muted: z.boolean().optional(),
 });
 
 export const alertsSummarySchema = z.object({
@@ -31,6 +32,8 @@ export const alertsResponseSchema = z.object({
   summary: alertsSummarySchema,
   alerts: z.array(alertSchema),
   errors: z.array(z.string()).optional(),
+  /** Alert types whose data source failed during this evaluation. */
+  unavailableTypes: z.array(alertTypeSchema).optional(),
 });
 
 export type AlertSeverity = z.infer<typeof alertSeveritySchema>;
