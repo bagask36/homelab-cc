@@ -5,13 +5,6 @@ import { FormEvent, Suspense, useState } from "react";
 import { ServerIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -70,27 +63,62 @@ function LoginForm() {
   }
 
   return (
-    <div className="flex min-h-svh items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader className="space-y-3 text-center">
-          <div className="mx-auto flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+    <div className="flex min-h-svh bg-background">
+      <aside className="relative hidden flex-1 flex-col justify-between overflow-hidden border-r border-sidebar-border bg-sidebar p-12 lg:flex">
+        <div
+          className="pointer-events-none absolute -top-40 -left-40 size-[520px] rounded-full bg-primary/10 blur-3xl"
+          aria-hidden
+        />
+        <div className="relative flex items-center gap-3">
+          <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-[0_0_32px_-6px] shadow-primary/60">
             <ServerIcon className="size-5" aria-hidden />
           </div>
-          <div>
-            <CardTitle className="text-xl">Homelab Command Center</CardTitle>
-            <CardDescription className="mt-1">
-              Sign in to access monitoring and controls
-            </CardDescription>
+          <span className="font-heading text-lg font-bold tracking-tight">
+            Homelab CC
+          </span>
+        </div>
+        <div className="relative max-w-md space-y-4">
+          <h1 className="text-4xl leading-tight font-semibold">
+            One screen for your whole homelab.
+          </h1>
+          <p className="text-base leading-relaxed text-muted-foreground">
+            Watch containers, storage, backups, Ollama and your tunnel live,
+            and get alerted before something breaks.
+          </p>
+        </div>
+        <div className="relative flex flex-wrap gap-2 font-mono text-xs">
+          <span className="rounded-full bg-chart-1/10 px-3 py-1.5 text-chart-1">
+            ● Monitoring
+          </span>
+          <span className="rounded-full bg-chart-2/15 px-3 py-1.5 text-chart-2">
+            ● Containers
+          </span>
+          <span className="rounded-full bg-chart-3/10 px-3 py-1.5 text-chart-3">
+            ● Alerts
+          </span>
+        </div>
+      </aside>
+
+      <main className="flex flex-1 items-center justify-center p-6">
+        <div className="w-full max-w-sm space-y-8">
+          <div className="space-y-2">
+            <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground lg:hidden">
+              <ServerIcon className="size-5" aria-hidden />
+            </div>
+            <h2 className="text-2xl font-semibold">Sign in</h2>
+            <p className="text-sm text-muted-foreground">
+              Use your Homelab Command Center account.
+            </p>
           </div>
-        </CardHeader>
-        <CardContent>
-          <form className="space-y-4" onSubmit={onSubmit}>
+
+          <form className="space-y-5" onSubmit={onSubmit}>
             <div className="space-y-2">
               <Label htmlFor="username">Username</Label>
               <Input
                 id="username"
                 name="username"
                 autoComplete="username"
+                className="h-11 rounded-xl px-3.5"
                 value={username}
                 onChange={(event) => setUsername(event.target.value)}
                 required
@@ -104,6 +132,7 @@ function LoginForm() {
                 name="password"
                 type="password"
                 autoComplete="current-password"
+                className="h-11 rounded-xl px-3.5"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 required
@@ -112,21 +141,21 @@ function LoginForm() {
             </div>
 
             {error && (
-              <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              <div className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
                 {error}
               </div>
             )}
 
             <Button
               type="submit"
-              className="w-full"
+              className="h-11 w-full rounded-xl text-sm font-semibold"
               disabled={isSubmitting}
             >
               {isSubmitting ? "Signing in…" : "Sign in"}
             </Button>
           </form>
-        </CardContent>
-      </Card>
+        </div>
+      </main>
     </div>
   );
 }

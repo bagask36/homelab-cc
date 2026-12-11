@@ -38,6 +38,8 @@ export function MemoryOverview() {
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <SummaryCard
           title="Total Usage"
+          tone="indigo"
+          percent={memory?.usagePercent}
           value={
             isLoading && !data ? "…" : formatPercent(memory?.usagePercent)
           }
@@ -46,12 +48,14 @@ export function MemoryOverview() {
         />
         <SummaryCard
           title="Nodes"
+          tone="sky"
           value={isLoading && !data ? "…" : String(nodes.length || "—")}
           subtitle={`Updated ${formatTimestamp(data?.timestamp)}`}
           icon={ServerIcon}
         />
         <SummaryCard
           title="Swap"
+          tone="amber"
           value={
             isLoading && !data
               ? "…"

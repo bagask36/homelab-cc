@@ -148,12 +148,14 @@ export function OllamaOverview() {
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <SummaryCard
           title="Status"
+          tone="teal"
           value={isLoading && !data ? "…" : online ? "Online" : "Offline"}
           subtitle={data?.errors?.[0] ?? "API probe"}
           icon={BrainCircuitIcon}
         />
         <SummaryCard
           title="Response Time"
+          tone="sky"
           value={
             data?.responseTimeMs != null ? `${data.responseTimeMs} ms` : "—"
           }
@@ -162,6 +164,7 @@ export function OllamaOverview() {
         />
         <SummaryCard
           title="Models"
+          tone="indigo"
           value={
             isLoading && !data ? "…" : String(data?.models?.length ?? "—")
           }

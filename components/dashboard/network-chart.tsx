@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
+  Area,
+  AreaChart,
   CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -61,6 +60,7 @@ export function NetworkChart({
     );
   }, [historyData?.points, liveHistory, range]);
 
+  const gradientId = useId().replace(/:/g, "");
   const latest = history.at(-1);
   const isHistoricalLoading =
     range !== "live" && isLoading && !historyData && !error;
@@ -77,39 +77,52 @@ export function NetworkChart({
     >
       {history.length > 0 ? (
         <div className="space-y-3">
-          <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
-            <span>
-              Download:{" "}
-              <span className="font-mono text-foreground">
+          <div className="flex flex-wrap gap-3">
+            <span className="inline-flex items-center gap-2 rounded-lg bg-chart-1/10 px-3 py-1.5 text-xs text-muted-foreground">
+              <span className="size-2 rounded-full bg-chart-1" aria-hidden />
+              Download
+              <span className="font-mono font-medium text-foreground">
                 {formatBytesPerSecond(latest?.download)}
               </span>
             </span>
-            <span>
-              Upload:{" "}
-              <span className="font-mono text-foreground">
+            <span className="inline-flex items-center gap-2 rounded-lg bg-chart-2/10 px-3 py-1.5 text-xs text-muted-foreground">
+              <span className="size-2 rounded-full bg-chart-2" aria-hidden />
+              Upload
+              <span className="font-mono font-medium text-foreground">
                 {formatBytesPerSecond(latest?.upload)}
               </span>
             </span>
           </div>
-          <div className="h-48 w-full">
+          <div className="h-52 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart
+              <AreaChart
                 data={history}
                 margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
               >
+                <defs>
+                  <linearGradient id={`${gradientId}-dl`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.3} />
+                    <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
+                  </linearGradient>
+                  <linearGradient id={`${gradientId}-ul`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--chart-2)" stopOpacity={0.3} />
+                    <stop offset="100%" stopColor="var(--chart-2)" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid
+                  vertical={false}
                   strokeDasharray="3 3"
-                  className="stroke-border/50"
+                  className="stroke-border"
                 />
                 <XAxis
                   dataKey="time"
-                  tick={{ fontSize: 10 }}
+                  tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
                   tickLine={false}
                   axisLine={false}
                   minTickGap={24}
                 />
                 <YAxis
-                  tick={{ fontSize: 10 }}
+                  tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
                   tickLine={false}
                   axisLine={false}
                   width={48}
@@ -121,7 +134,7 @@ export function NetworkChart({
                   contentStyle={{
                     background: "var(--popover)",
                     border: "1px solid var(--border)",
-                    borderRadius: "8px",
+                    borderRadius: "10px",
                     fontSize: "12px",
                   }}
                   formatter={(value, name) => [
@@ -129,35 +142,30 @@ export function NetworkChart({
                     name === "download" ? "Download" : "Upload",
                   ]}
                 />
-                <Legend
-                  verticalAlign="top"
-                  height={24}
-                  formatter={(value) =>
-                    value === "download" ? "Download" : "Upload"
-                  }
-                />
-                <Line
+                <Area
                   type="monotone"
                   dataKey="download"
                   stroke="var(--chart-1)"
                   strokeWidth={2}
+                  fill={`url(#${gradientId}-dl)`}
                   dot={false}
                   isAnimationActive={false}
                 />
-                <Line
+                <Area
                   type="monotone"
                   dataKey="upload"
-                  stroke="var(--chart-3)"
+                  stroke="var(--chart-2)"
                   strokeWidth={2}
+                  fill={`url(#${gradientId}-ul)`}
                   dot={false}
                   isAnimationActive={false}
                 />
-              </LineChart>
+              </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
       ) : (
-        <div className="flex h-48 items-center justify-center rounded-lg border border-dashed border-border bg-muted/20">
+        <div className="flex h-52 items-center justify-center rounded-xl border border-dashed border-border bg-muted/20">
           <p className="text-xs text-muted-foreground">
             {isHistoricalLoading
               ? "Loading historical network data…"

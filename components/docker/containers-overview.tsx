@@ -49,6 +49,7 @@ export function ContainersOverview() {
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard
           title="Running"
+          tone="teal"
           value={
             isLoading && !data ? "…" : String(data?.summary?.running ?? "—")
           }
@@ -57,6 +58,7 @@ export function ContainersOverview() {
         />
         <SummaryCard
           title="Stopped"
+          tone="neutral"
           value={
             isLoading && !data ? "…" : String(data?.summary?.stopped ?? "—")
           }
@@ -65,6 +67,7 @@ export function ContainersOverview() {
         />
         <SummaryCard
           title="Unhealthy"
+          tone="rose"
           value={
             isLoading && !data ? "…" : String(data?.summary?.unhealthy ?? "—")
           }
@@ -73,6 +76,7 @@ export function ContainersOverview() {
         />
         <SummaryCard
           title="Updated"
+          tone="indigo"
           value={formatTimestamp(data?.timestamp) || "—"}
           subtitle="Live polling"
           icon={PackageIcon}

@@ -11,8 +11,10 @@ export function AppShell({ children }: AppShellProps) {
       <DesktopSidebar />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Header />
-        <main className="min-h-0 flex-1 overflow-y-auto p-4 lg:p-6">
-          {children}
+        <main className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-[1600px] p-4 lg:p-8">
+            {children}
+          </div>
         </main>
       </div>
     </div>

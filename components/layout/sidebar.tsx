@@ -47,8 +47,8 @@ function NavLink({
       className={cn(
         "group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors",
         active
-          ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-          : "text-sidebar-foreground/70 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
+          ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-[inset_0_0_0_1px_oklch(1_0_0/5%)]"
+          : "text-sidebar-foreground/65 hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground"
       )}
     >
       <span
@@ -112,11 +112,11 @@ function SidebarBrand({ onNavigate }: { onNavigate?: () => void }) {
       onClick={onNavigate}
       className="flex items-center gap-3 rounded-lg px-1 py-0.5 outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-sidebar-ring"
     >
-      <div className="flex size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground shadow-sm">
+      <div className="flex size-9 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground shadow-[0_0_24px_-4px] shadow-sidebar-primary/50">
         <ServerIcon className="size-4" aria-hidden />
       </div>
       <div className="min-w-0">
-        <p className="truncate text-sm font-semibold tracking-tight">
+        <p className="truncate font-heading text-[15px] font-bold tracking-tight">
           Homelab CC
         </p>
         <p className="truncate text-[11px] text-muted-foreground">
@@ -130,7 +130,7 @@ function SidebarBrand({ onNavigate }: { onNavigate?: () => void }) {
 function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <>
-      <div className="px-3 py-4 pr-12 lg:pr-3">
+      <div className="px-4 py-5 pr-12 lg:pr-4">
         <SidebarBrand onNavigate={onNavigate} />
       </div>
       <ScrollArea className="min-h-0 flex-1 px-2.5">
@@ -147,7 +147,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
 
 export function DesktopSidebar() {
   return (
-    <aside className="hidden h-svh w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
+    <aside className="hidden h-svh w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
       <SidebarBody />
     </aside>
   );

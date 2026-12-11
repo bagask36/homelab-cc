@@ -38,24 +38,28 @@ export function AlertsOverview() {
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard
           title="Total alerts"
+          tone="indigo"
           value={isLoading && !data ? "…" : String(data?.summary.total ?? 0)}
           subtitle={`Updated ${formatTimestamp(data?.timestamp)}`}
           icon={TriangleAlertIcon}
         />
         <SummaryCard
           title="Critical"
+          tone="rose"
           value={isLoading && !data ? "…" : String(data?.summary.critical ?? 0)}
           subtitle="Requires immediate attention"
           icon={ShieldAlertIcon}
         />
         <SummaryCard
           title="Warnings"
+          tone="amber"
           value={isLoading && !data ? "…" : String(data?.summary.warning ?? 0)}
           subtitle="Monitor closely"
           icon={AlertTriangleIcon}
         />
         <SummaryCard
           title="Status"
+          tone="teal"
           value={
             isLoading && !data
               ? "…"

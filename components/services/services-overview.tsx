@@ -44,18 +44,21 @@ export function ServicesOverview() {
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard
           title="Healthy"
+          tone="teal"
           value={isLoading && !data ? "…" : String(healthyCount)}
           subtitle={`of ${services.length || "—"} services`}
           icon={CircleCheckIcon}
         />
         <SummaryCard
           title="Down"
+          tone="rose"
           value={isLoading && !data ? "…" : String(downCount)}
           subtitle="Requires attention"
           icon={CircleXIcon}
         />
         <SummaryCard
           title="Overall"
+          tone="indigo"
           value={
             data?.status === "ok"
               ? "All healthy"
@@ -68,6 +71,7 @@ export function ServicesOverview() {
         />
         <SummaryCard
           title="Updated"
+          tone="sky"
           value={formatTimestamp(data?.timestamp) || "—"}
           subtitle="Live polling"
           icon={ActivityIcon}

@@ -38,18 +38,21 @@ export function NetworkOverview() {
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <SummaryCard
           title="Download"
+          tone="teal"
           value={isLoading && !data ? "…" : formatBytesPerSecond(rates.download)}
           subtitle={`Total ${formatBytesCompact(data?.totals?.rxBytes)}`}
           icon={ArrowDownIcon}
         />
         <SummaryCard
           title="Upload"
+          tone="indigo"
           value={isLoading && !data ? "…" : formatBytesPerSecond(rates.upload)}
           subtitle={`Total ${formatBytesCompact(data?.totals?.txBytes)}`}
           icon={ArrowUpIcon}
         />
         <SummaryCard
           title="Interfaces"
+          tone="sky"
           value={
             isLoading && !data
               ? "…"

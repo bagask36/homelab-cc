@@ -32,12 +32,14 @@ export function TunnelOverview() {
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <SummaryCard
           title="Status"
+          tone="teal"
           value={isLoading && !data ? "…" : online ? "Connected" : "Offline"}
           subtitle={data?.message ?? "Metrics probe"}
           icon={CloudIcon}
         />
         <SummaryCard
           title="Response Time"
+          tone="sky"
           value={
             data?.responseTimeMs != null ? `${data.responseTimeMs} ms` : "—"
           }
@@ -46,6 +48,7 @@ export function TunnelOverview() {
         />
         <SummaryCard
           title="Updated"
+          tone="indigo"
           value={formatTimestamp(data?.timestamp) || "—"}
           subtitle="Live polling"
           icon={RadioIcon}
