@@ -59,7 +59,13 @@ export function AlertsOverview() {
         />
         <SummaryCard
           title="Status"
-          tone="teal"
+          tone={
+            data?.summary.critical
+              ? "rose"
+              : data?.summary.warning
+                ? "amber"
+                : "teal"
+          }
           value={
             isLoading && !data
               ? "…"
@@ -83,29 +89,50 @@ export function AlertsOverview() {
         description="Sorted by severity, refreshed every 3 seconds"
       >
         {data?.alerts && data.alerts.length > 0 ? (
-          <ul className="divide-y divide-border rounded-lg border border-border">
+          <ul className="divide-y divide-border rounded-xl border border-border bg-background/40">
             {data.alerts.map((alert) => (
               <li
                 key={alert.id}
                 className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-medium">{alert.title}</p>
-                    <Badge variant="outline">{alertTypeLabel(alert.type)}</Badge>
-                    {alert.muted && <Badge variant="secondary">Muted</Badge>}
-                  </div>
-                  <p className="text-sm text-muted-foreground">{alert.message}</p>
-                  {alert.source && (
-                    <p className="text-xs text-muted-foreground">
-                      Source: {alert.source}
+                <div className="flex min-w-0 gap-3">
+                  <span
+                    className={
+                      alert.severity === "critical"
+                        ? "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-chart-5/12 text-chart-5"
+                        : "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-chart-4/12 text-chart-4"
+                    }
+                    aria-hidden
+                  >
+                    {alert.severity === "critical" ? (
+                      <ShieldAlertIcon className="size-4" />
+                    ) : (
+                      <AlertTriangleIcon className="size-4" />
+                    )}
+                  </span>
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-medium">{alert.title}</p>
+                      <Badge variant="outline">
+                        {alertTypeLabel(alert.type)}
+                      </Badge>
+                      {alert.muted && <Badge variant="secondary">Muted</Badge>}
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {alert.message}
                     </p>
-                  )}
+                    {alert.source && (
+                      <p className="text-xs text-muted-foreground">
+                        Source: {alert.source}
+                      </p>
+                    )}
+                  </div>
                 </div>
                 <StatusIndicator
                   status={alertSeverityToStatusLevel(alert.severity)}
                   label={alert.severity}
-                  className="capitalize"
+                  variant="pill"
+                  className="shrink-0 self-start capitalize sm:self-center"
                 />
               </li>
             ))}

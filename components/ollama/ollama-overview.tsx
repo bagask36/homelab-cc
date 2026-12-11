@@ -179,7 +179,7 @@ export function OllamaOverview() {
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <SummaryCard
           title="Status"
-          tone="teal"
+          tone={online ? "teal" : "rose"}
           value={isLoading && !data ? "…" : online ? "Online" : "Offline"}
           subtitle={data?.errors?.[0] ?? "API probe"}
           icon={BrainCircuitIcon}

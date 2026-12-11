@@ -1,6 +1,7 @@
 "use client";
 
 import { NetworkChart } from "@/components/dashboard/network-chart";
+import { StatusIndicator } from "@/components/shared/status-indicator";
 import { DashboardPanel } from "@/components/dashboard/panel";
 import { SummaryCard } from "@/components/dashboard/summary-card";
 import { useNetwork } from "@/hooks/useNetwork";
@@ -39,7 +40,9 @@ export function NetworkOverview() {
         <SummaryCard
           title="Download"
           tone="teal"
-          value={isLoading && !data ? "…" : formatBytesPerSecond(rates.download)}
+          value={
+            isLoading && !data ? "…" : formatBytesPerSecond(rates.download)
+          }
           subtitle={`Total ${formatBytesCompact(data?.totals?.rxBytes)}`}
           icon={ArrowDownIcon}
         />
@@ -54,9 +57,7 @@ export function NetworkOverview() {
           title="Interfaces"
           tone="sky"
           value={
-            isLoading && !data
-              ? "…"
-              : String(data?.interfaces?.length ?? "—")
+            isLoading && !data ? "…" : String(data?.interfaces?.length ?? "—")
           }
           subtitle={`Updated ${formatTimestamp(data?.timestamp)}`}
           icon={ActivityIcon}
@@ -71,29 +72,61 @@ export function NetworkOverview() {
 
       <DashboardPanel title="Interfaces" description="Per-interface counters">
         {data?.interfaces && data.interfaces.length > 0 ? (
-          <ul className="divide-y divide-border rounded-lg border border-border">
-            {data.interfaces.map((iface) => (
-              <li
-                key={iface.iface}
-                className="flex items-center justify-between gap-4 px-4 py-3"
-              >
-                <div>
-                  <p className="text-sm font-medium">{iface.iface}</p>
-                  <p className="text-xs capitalize text-muted-foreground">
-                    {iface.operstate}
-                  </p>
-                </div>
-                <div className="text-right text-xs text-muted-foreground">
-                  <p>RX {formatBytesCompact(iface.rxBytes)}</p>
-                  <p>TX {formatBytesCompact(iface.txBytes)}</p>
-                </div>
-              </li>
-            ))}
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {data.interfaces.map((iface) => {
+              const up = iface.operstate === "up";
+              const total = iface.rxBytes + iface.txBytes;
+              const rxShare = total > 0 ? (iface.rxBytes / total) * 100 : 0;
+              return (
+                <li
+                  key={iface.iface}
+                  className="flex flex-col gap-3 rounded-xl border border-border bg-background/40 p-4"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="truncate font-mono text-sm font-semibold">
+                      {iface.iface}
+                    </p>
+                    <StatusIndicator
+                      status={up ? "healthy" : "unknown"}
+                      label={iface.operstate}
+                      variant="pill"
+                      className="capitalize"
+                    />
+                  </div>
+                  <div
+                    className="flex h-1.5 overflow-hidden rounded-full bg-muted"
+                    aria-hidden
+                  >
+                    {total > 0 && (
+                      <>
+                        <div
+                          className="bg-chart-1"
+                          style={{ width: `${rxShare}%` }}
+                        />
+                        <div className="flex-1 bg-chart-2" />
+                      </>
+                    )}
+                  </div>
+                  <div className="flex justify-between font-mono text-xs">
+                    <span>
+                      <span className="text-chart-1">↓</span>{" "}
+                      {formatBytesCompact(iface.rxBytes)}
+                    </span>
+                    <span>
+                      <span className="text-chart-2">↑</span>{" "}
+                      {formatBytesCompact(iface.txBytes)}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <div className="flex h-40 items-center justify-center rounded-lg border border-dashed border-border bg-muted/20">
             <p className="text-xs text-muted-foreground">
-              {isLoading ? "Loading network data…" : "No interface data available"}
+              {isLoading
+                ? "Loading network data…"
+                : "No interface data available"}
             </p>
           </div>
         )}
@@ -107,7 +140,10 @@ function useNetworkRates(
   txBytes?: number,
   timestamp?: string
 ) {
-  const [rates, setRates] = useState({ download: undefined as number | undefined, upload: undefined as number | undefined });
+  const [rates, setRates] = useState({
+    download: undefined as number | undefined,
+    upload: undefined as number | undefined,
+  });
   const previousRef = useRef<{
     rxBytes: number;
     txBytes: number;
