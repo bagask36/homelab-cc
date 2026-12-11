@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import {
+  BotIcon,
   BrainCircuitIcon,
   ClockIcon,
   LayersIcon,
   LoaderCircleIcon,
   PlayIcon,
+  SendIcon,
   SquareIcon,
 } from "lucide-react";
 
@@ -22,6 +24,20 @@ import { formatBytesCompact, formatTimestamp } from "@/lib/monitoring/format";
 import { cn } from "@/lib/utils";
 import type { OllamaActionResponse } from "@/types/ollama-control";
 
+type ChatMessage = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  model: string;
+};
+
+let messageCounter = 0;
+// crypto.randomUUID() is unavailable over plain HTTP on a LAN address.
+function nextMessageId(): string {
+  messageCounter += 1;
+  return `msg-${Date.now()}-${messageCounter}`;
+}
+
 export function OllamaOverview() {
   const { data, error, isLoading, mutate } = useOllama();
   const online = data?.online ?? false;
@@ -29,7 +45,7 @@ export function OllamaOverview() {
 
   const [selectedModel, setSelectedModel] = useState("");
   const [prompt, setPrompt] = useState("");
-  const [output, setOutput] = useState("");
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyModel, setBusyModel] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -104,21 +120,36 @@ export function OllamaOverview() {
   async function handleGenerate() {
     if (!selectedModel || !prompt.trim()) return;
 
+    const text = prompt.trim();
+    const model = selectedModel;
     setActionError(null);
     setIsGenerating(true);
-    setOutput("");
+    setPrompt("");
+    setMessages((current) => [
+      ...current,
+      { id: nextMessageId(), role: "user", content: text, model },
+    ]);
 
     try {
       const result = await postAction("/api/ollama/run", {
-        model: selectedModel,
-        prompt: prompt.trim(),
+        model,
+        prompt: text,
       });
-      setOutput(result.response?.trim() || "(empty response)");
+      setMessages((current) => [
+        ...current,
+        {
+          id: nextMessageId(),
+          role: "assistant",
+          content: result.response?.trim() || "(empty response)",
+          model,
+        },
+      ]);
       await mutate();
     } catch (caught) {
       setActionError(
         caught instanceof Error ? caught.message : "Failed to run prompt"
       );
+      setPrompt((current) => current || text);
     } finally {
       setIsGenerating(false);
     }
@@ -270,12 +301,14 @@ export function OllamaOverview() {
         title="Run prompt"
         description="Send a prompt to a selected model (keeps it loaded)"
       >
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="ollama-model">Model</Label>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <Label htmlFor="ollama-model" className="text-muted-foreground">
+              Model
+            </Label>
             <select
               id="ollama-model"
-              className="flex h-8 w-full rounded-lg border border-border bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+              className="h-8 min-w-48 rounded-lg border border-border bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
               value={selectedModel}
               disabled={!online || isGenerating || !data?.models?.length}
               onChange={(event) => setSelectedModel(event.target.value)}
@@ -287,24 +320,99 @@ export function OllamaOverview() {
                 </option>
               ))}
             </select>
+            {messages.length > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="ml-auto text-muted-foreground"
+                disabled={isGenerating}
+                onClick={() => setMessages([])}
+              >
+                Clear
+              </Button>
+            )}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="ollama-prompt">Prompt</Label>
+          <div
+            className="flex max-h-[32rem] min-h-48 flex-col gap-3 overflow-y-auto rounded-xl border border-border bg-background/40 p-4"
+            aria-live="polite"
+          >
+            {messages.length === 0 && !isGenerating ? (
+              <div className="m-auto max-w-sm text-center">
+                <BotIcon
+                  className="mx-auto mb-2 size-8 text-chart-2"
+                  aria-hidden
+                />
+                <p className="text-sm font-medium">Ask your local model</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Each prompt is sent on its own, without earlier messages. The
+                  first load of a large model can take a minute or more.
+                </p>
+              </div>
+            ) : (
+              messages.map((message) => (
+                <div
+                  key={message.id}
+                  className={cn(
+                    "flex max-w-[85%] flex-col gap-1",
+                    message.role === "user" ? "self-end items-end" : "self-start"
+                  )}
+                >
+                  <span className="px-1 font-mono text-[10px] text-muted-foreground">
+                    {message.role === "user" ? "You" : message.model}
+                  </span>
+                  <div
+                    className={cn(
+                      "rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap",
+                      message.role === "user"
+                        ? "rounded-br-md bg-primary text-primary-foreground"
+                        : "rounded-bl-md bg-muted text-foreground"
+                    )}
+                  >
+                    {message.content}
+                  </div>
+                </div>
+              ))
+            )}
+            {isGenerating && (
+              <div className="flex items-center gap-2 self-start rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 text-sm text-muted-foreground">
+                <LoaderCircleIcon className="size-4 animate-spin" />
+                Thinking…
+              </div>
+            )}
+          </div>
+
+          <form
+            className="flex items-end gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void handleGenerate();
+            }}
+          >
+            <Label htmlFor="ollama-prompt" className="sr-only">
+              Prompt
+            </Label>
             <textarea
               id="ollama-prompt"
-              rows={4}
+              rows={2}
               value={prompt}
               disabled={!online || isGenerating}
-              placeholder="Ask the model something…"
+              placeholder="Ask the model something… (Enter to send, Shift+Enter for a new line)"
               onChange={(event) => setPrompt(event.target.value)}
-              className="w-full resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  void handleGenerate();
+                }
+              }}
+              className="min-h-11 flex-1 resize-none rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
             />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
             <Button
-              type="button"
+              type="submit"
+              size="icon-lg"
+              aria-label="Send prompt"
+              className="size-11 rounded-xl"
               disabled={
                 !online ||
                 isGenerating ||
@@ -312,28 +420,14 @@ export function OllamaOverview() {
                 !prompt.trim() ||
                 busyModel !== null
               }
-              onClick={() => void handleGenerate()}
             >
               {isGenerating ? (
-                <LoaderCircleIcon className="size-4 animate-spin" />
+                <LoaderCircleIcon className="animate-spin" />
               ) : (
-                <PlayIcon className="size-4" />
+                <SendIcon />
               )}
-              {isGenerating ? "Running…" : "Run prompt"}
             </Button>
-            <p className="text-xs text-muted-foreground">
-              First load of a large model can take a minute or more
-            </p>
-          </div>
-
-          {(output || isGenerating) && (
-            <div className="space-y-2">
-              <Label>Response</Label>
-              <pre className="max-h-[28rem] overflow-auto rounded-lg border border-border bg-muted/20 p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-foreground">
-                {isGenerating && !output ? "Waiting for model…" : output}
-              </pre>
-            </div>
-          )}
+          </form>
         </div>
       </DashboardPanel>
 
