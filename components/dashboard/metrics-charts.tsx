@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import {
+  Area,
+  AreaChart,
   CartesianGrid,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -21,9 +21,9 @@ import type { MemoryNode, MetricsHistoryPoint } from "@/types/metrics";
 const MAX_LIVE_POINTS = 30;
 const NODE_CHART_COLORS = [
   "var(--chart-3)",
+  "var(--chart-1)",
   "var(--chart-4)",
   "var(--chart-5)",
-  "var(--chart-1)",
 ];
 
 type MetricsChartsProps = {
@@ -220,21 +220,43 @@ type ChartProps = {
 };
 
 function Chart({ data, series }: ChartProps) {
+  const gradientId = useId().replace(/:/g, "");
+  const isMultiSeries = series.length > 1;
+
   return (
-    <div className="h-48 w-full">
+    <div className="h-52 w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
+        <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <defs>
+            {series.map((item) => (
+              <linearGradient
+                key={item.dataKey}
+                id={`${gradientId}-${item.dataKey}`}
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="1"
+              >
+                <stop offset="0%" stopColor={item.color} stopOpacity={0.32} />
+                <stop offset="100%" stopColor={item.color} stopOpacity={0} />
+              </linearGradient>
+            ))}
+          </defs>
+          <CartesianGrid
+            vertical={false}
+            strokeDasharray="3 3"
+            className="stroke-border"
+          />
           <XAxis
             dataKey="time"
-            tick={{ fontSize: 10 }}
+            tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
             tickLine={false}
             axisLine={false}
             minTickGap={24}
           />
           <YAxis
             domain={[0, 100]}
-            tick={{ fontSize: 10 }}
+            tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
             tickLine={false}
             axisLine={false}
             width={36}
@@ -244,7 +266,7 @@ function Chart({ data, series }: ChartProps) {
             contentStyle={{
               background: "var(--popover)",
               border: "1px solid var(--border)",
-              borderRadius: "8px",
+              borderRadius: "10px",
               fontSize: "12px",
             }}
             formatter={(value, name) => [
@@ -252,22 +274,29 @@ function Chart({ data, series }: ChartProps) {
               String(name),
             ]}
           />
-          {series.map((item) => (
-            <Line
-              key={item.dataKey}
-              type="monotone"
-              dataKey={item.dataKey}
-              name={item.label}
-              stroke={item.color}
-              strokeWidth={item.dataKey === "memory" && series.length > 1 ? 1.5 : 2}
-              strokeDasharray={
-                item.dataKey === "memory" && series.length > 1 ? "4 3" : undefined
-              }
-              dot={false}
-              isAnimationActive={false}
-            />
-          ))}
-        </LineChart>
+          {series.map((item) => {
+            const isTotalOverlay = item.dataKey === "memory" && isMultiSeries;
+            return (
+              <Area
+                key={item.dataKey}
+                type="monotone"
+                dataKey={item.dataKey}
+                name={item.label}
+                stroke={item.color}
+                strokeWidth={isTotalOverlay ? 1.5 : 2}
+                strokeDasharray={isTotalOverlay ? "4 3" : undefined}
+                fill={
+                  isTotalOverlay
+                    ? "transparent"
+                    : `url(#${gradientId}-${item.dataKey})`
+                }
+                dot={false}
+                activeDot={{ r: 3.5, strokeWidth: 0 }}
+                isAnimationActive={false}
+              />
+            );
+          })}
+        </AreaChart>
       </ResponsiveContainer>
     </div>
   );
@@ -275,7 +304,7 @@ function Chart({ data, series }: ChartProps) {
 
 function EmptyChart({ label }: { label: string }) {
   return (
-    <div className="flex h-48 items-center justify-center rounded-lg border border-dashed border-border bg-muted/20">
+    <div className="flex h-52 items-center justify-center rounded-xl border border-dashed border-border bg-muted/20">
       <p className="text-xs text-muted-foreground">{label}</p>
     </div>
   );

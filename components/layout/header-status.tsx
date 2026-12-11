@@ -27,6 +27,7 @@ export function HeaderStatus() {
       <StatusIndicator
         status={systemStatus}
         label={deriveSystemStatusLabel(systemStatus)}
+        variant="pill"
       />
       {alertCount > 0 && (
         <Badge variant={alertsData?.summary.critical ? "destructive" : "outline"}>
@@ -42,7 +43,7 @@ export function HeaderStatus() {
             : formatTimestamp(data?.timestamp) || (isLoading ? "Loading…" : "—")}
         </p>
       </div>
-      <Badge variant="outline" className="gap-1.5 font-normal">
+      <Badge variant="outline" className="h-7 gap-1.5 rounded-full px-3 font-normal">
         <RefreshCwIcon
           className={cn(
             "size-3 text-muted-foreground",

@@ -29,7 +29,9 @@ export function SettingsOverview() {
     }
 
     if (newPassword.length < MIN_PASSWORD_LENGTH) {
-      setError(`New password must be at least ${MIN_PASSWORD_LENGTH} characters`);
+      setError(
+        `New password must be at least ${MIN_PASSWORD_LENGTH} characters`
+      );
       return;
     }
 
@@ -71,76 +73,90 @@ export function SettingsOverview() {
         </p>
       </div>
 
-      <DashboardPanel title="Account" description="Signed-in user">
-        <p className="text-sm">
-          Username:{" "}
-          <span className="font-mono">
-            {isLoading ? "…" : (session?.user?.username ?? "—")}
-          </span>
-        </p>
-      </DashboardPanel>
-
-      <DashboardPanel
-        title="Change password"
-        description="Update the password for your Homelab Command Center account"
-      >
-        <form className="max-w-md space-y-4" onSubmit={onSubmit}>
-          <div className="space-y-2">
-            <Label htmlFor="currentPassword">Current password</Label>
-            <Input
-              id="currentPassword"
-              type="password"
-              autoComplete="current-password"
-              value={currentPassword}
-              onChange={(event) => setCurrentPassword(event.target.value)}
-              required
-              disabled={isSubmitting}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="newPassword">New password</Label>
-            <Input
-              id="newPassword"
-              type="password"
-              autoComplete="new-password"
-              value={newPassword}
-              onChange={(event) => setNewPassword(event.target.value)}
-              required
-              minLength={MIN_PASSWORD_LENGTH}
-              disabled={isSubmitting}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirm new password</Label>
-            <Input
-              id="confirmPassword"
-              type="password"
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
-              required
-              minLength={MIN_PASSWORD_LENGTH}
-              disabled={isSubmitting}
-            />
-          </div>
-
-          {error && (
-            <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-              {error}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <DashboardPanel
+          title="Account"
+          description="Signed-in user"
+          className="self-start"
+        >
+          <div className="flex items-center gap-4">
+            <div
+              className="flex size-14 items-center justify-center rounded-2xl bg-chart-2/15 font-heading text-xl font-semibold text-chart-2 uppercase"
+              aria-hidden
+            >
+              {(session?.user?.username ?? "?").slice(0, 2)}
             </div>
-          )}
-
-          {message && (
-            <div className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-foreground">
-              {message}
+            <div className="min-w-0">
+              <p className="truncate text-base font-semibold">
+                {isLoading ? "…" : (session?.user?.username ?? "—")}
+              </p>
+              <p className="text-xs text-muted-foreground">Administrator</p>
             </div>
-          )}
+          </div>
+        </DashboardPanel>
 
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Updating…" : "Update password"}
-          </Button>
-        </form>
-      </DashboardPanel>
+        <DashboardPanel
+          title="Change password"
+          description="Update the password for your Homelab Command Center account"
+        >
+          <form className="max-w-md space-y-4" onSubmit={onSubmit}>
+            <div className="space-y-2">
+              <Label htmlFor="currentPassword">Current password</Label>
+              <Input
+                id="currentPassword"
+                type="password"
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(event) => setCurrentPassword(event.target.value)}
+                required
+                disabled={isSubmitting}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="newPassword">New password</Label>
+              <Input
+                id="newPassword"
+                type="password"
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(event) => setNewPassword(event.target.value)}
+                required
+                minLength={MIN_PASSWORD_LENGTH}
+                disabled={isSubmitting}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="confirmPassword">Confirm new password</Label>
+              <Input
+                id="confirmPassword"
+                type="password"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                required
+                minLength={MIN_PASSWORD_LENGTH}
+                disabled={isSubmitting}
+              />
+            </div>
+
+            {error && (
+              <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {error}
+              </div>
+            )}
+
+            {message && (
+              <div className="rounded-lg border border-chart-1/30 bg-chart-1/10 px-3 py-2 text-sm text-chart-1">
+                {message}
+              </div>
+            )}
+
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Updating…" : "Update password"}
+            </Button>
+          </form>
+        </DashboardPanel>
+      </div>
     </div>
   );
 }

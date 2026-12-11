@@ -32,12 +32,14 @@ export function TunnelOverview() {
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <SummaryCard
           title="Status"
+          tone={online ? "teal" : "rose"}
           value={isLoading && !data ? "…" : online ? "Connected" : "Offline"}
           subtitle={data?.message ?? "Metrics probe"}
           icon={CloudIcon}
         />
         <SummaryCard
           title="Response Time"
+          tone="sky"
           value={
             data?.responseTimeMs != null ? `${data.responseTimeMs} ms` : "—"
           }
@@ -46,6 +48,7 @@ export function TunnelOverview() {
         />
         <SummaryCard
           title="Updated"
+          tone="indigo"
           value={formatTimestamp(data?.timestamp) || "—"}
           subtitle="Live polling"
           icon={RadioIcon}
@@ -56,7 +59,7 @@ export function TunnelOverview() {
         title="Tunnel Monitor"
         description="Replaceable Cloudflare integration module"
       >
-        <div className="space-y-4 rounded-lg border border-border bg-muted/20 px-4 py-5">
+        <div className="space-y-4 rounded-xl border border-border bg-background/40 px-4 py-5">
           <div className="flex items-center justify-between gap-4">
             <div>
               <p className="text-sm font-medium">cloudflared metrics</p>
@@ -68,6 +71,7 @@ export function TunnelOverview() {
             <StatusIndicator
               status={online ? "healthy" : "critical"}
               label={online ? "Reachable" : "Unreachable"}
+              variant="pill"
             />
           </div>
           <p className="text-xs text-muted-foreground">

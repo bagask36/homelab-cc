@@ -126,24 +126,28 @@ export function BackupsOverview() {
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard
           title="Backup Jobs"
+          tone="indigo"
           value={isJobsLoading ? "…" : String(totalJobs)}
           subtitle="Configured apps"
           icon={ArchiveIcon}
         />
         <SummaryCard
           title="Successful Runs"
+          tone="teal"
           value={isHistoryLoading ? "…" : String(successfulRuns)}
           subtitle="Completed backups"
           icon={CheckCircle2Icon}
         />
         <SummaryCard
           title="Backup Storage"
+          tone="sky"
           value={isHistoryLoading ? "…" : formatBytesCompact(totalStorageBytes)}
           subtitle="Total archive sizes"
           icon={HardDriveIcon}
         />
         <SummaryCard
           title="Auto-Retention"
+          tone="amber"
           value="7 Days"
           subtitle="Auto-cleaned weekly"
           icon={CalendarIcon}

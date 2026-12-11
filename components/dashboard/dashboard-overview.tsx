@@ -28,6 +28,15 @@ import {
 } from "lucide-react";
 import { useNetwork } from "@/hooks/useNetwork";
 import { useDocker } from "@/hooks/useDocker";
+import { useSession } from "@/hooks/useSession";
+
+function greeting(date = new Date()): string {
+  const hour = date.getHours();
+  if (hour < 5) return "Good night";
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}
 
 export function DashboardOverview() {
   const [chartRange, setChartRange] = useState<MetricsHistoryRange>("live");
@@ -35,23 +44,29 @@ export function DashboardOverview() {
   const { data: storageData, isLoading: storageLoading } = useStorage();
   const { data: networkData } = useNetwork();
   const { data: dockerData, isLoading: dockerLoading } = useDocker();
+  const { data: session } = useSession();
+  const username = session?.user?.username;
+  const dockerTotal = dockerData?.summary?.total ?? 0;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight">Overview</h2>
-          <p className="text-sm text-muted-foreground">
+          <h2 className="text-3xl font-semibold" suppressHydrationWarning>
+            {greeting()}
+            {username ? `, ${username}` : ""}
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
             System health and service status at a glance
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {data?.os && (
-            <Badge variant="outline" className="font-normal">
+            <Badge variant="outline" className="h-7 rounded-full px-3 font-mono font-normal">
               {data.os.platform} · {data.os.arch}
             </Badge>
           )}
-          <Badge variant="secondary" className="font-normal">
+          <Badge variant="outline" className="h-7 rounded-full px-3 font-mono font-normal">
             Uptime {formatUptime(data?.uptime)}
           </Badge>
         </div>
@@ -69,6 +84,8 @@ export function DashboardOverview() {
           value={isLoading && !data ? "…" : formatPercent(data?.cpu?.usage)}
           subtitle={`Load ${formatLoadAverage(data?.cpu?.loadAverage)}`}
           icon={CpuIcon}
+          tone="teal"
+          percent={data?.cpu?.usage}
         />
         <SummaryCard
           title="Memory"
@@ -83,6 +100,8 @@ export function DashboardOverview() {
               : formatMemorySummary(data?.memory)
           }
           icon={MemoryStickIcon}
+          tone="indigo"
+          percent={data?.memory?.usagePercent}
         />
         <SummaryCard
           title="Storage"
@@ -93,6 +112,8 @@ export function DashboardOverview() {
           }
           subtitle={formatStorageSummary(storageData?.summary)}
           icon={HardDriveIcon}
+          tone="sky"
+          percent={storageData?.summary?.usagePercent}
         />
         <SummaryCard
           title="Docker"
@@ -101,14 +122,21 @@ export function DashboardOverview() {
               ? "…"
               : `${dockerData?.summary?.running ?? "—"} running`
           }
-          subtitle={`${dockerData?.summary?.stopped ?? "—"} stopped`}
+          subtitle={`${dockerData?.summary?.stopped ?? "—"} stopped · ${dockerData?.summary?.unhealthy ?? 0} unhealthy`}
           icon={PackageIcon}
+          tone="sky"
+          percent={
+            dockerTotal > 0
+              ? ((dockerData?.summary?.running ?? 0) / dockerTotal) * 100
+              : undefined
+          }
+          warnWhenHigh={false}
         />
       </section>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 className="text-sm font-medium">Metrics history</h3>
+          <h3 className="text-base font-semibold">Metrics history</h3>
           <p className="text-xs text-muted-foreground">
             Live polling or stored snapshots from PostgreSQL
           </p>
