@@ -1,4 +1,8 @@
 import { executeBackupJob } from "@/lib/backup/executor";
+import {
+  pruneOffsiteCopies,
+  retryFailedUploads,
+} from "@/lib/backup/offsite/uploader";
 import { pruneExpiredBackups } from "@/lib/backup/retention";
 import { getPrisma, isDatabaseConfigured } from "@/lib/db/prisma";
 
@@ -97,7 +101,7 @@ export function startBackupScheduler(): void {
   // Run first check after a slight delay
   setTimeout(() => {
     void runSchedulerTick();
-    void pruneExpiredBackups();
+    void runMaintenance();
   }, 10_000);
 
   schedulerTimer = setInterval(() => {
@@ -105,8 +109,21 @@ export function startBackupScheduler(): void {
   }, SCHEDULER_TICK_MS);
 
   retentionTimer = setInterval(() => {
-    void pruneExpiredBackups();
+    void runMaintenance();
   }, RETENTION_INTERVAL_MS);
+}
+
+async function runMaintenance(): Promise<void> {
+  try {
+    await pruneExpiredBackups();
+    await retryFailedUploads();
+    await pruneOffsiteCopies();
+  } catch (error) {
+    console.error(
+      "[backup-scheduler] Maintenance failed:",
+      error instanceof Error ? error.message : error
+    );
+  }
 }
 
 export function stopBackupScheduler(): void {

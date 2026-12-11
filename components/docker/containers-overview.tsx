@@ -7,7 +7,7 @@ import { ContainerControls } from "@/components/docker/container-controls";
 import { DashboardPanel } from "@/components/dashboard/panel";
 import { SummaryCard } from "@/components/dashboard/summary-card";
 import { StatusIndicator } from "@/components/shared/status-indicator";
-import { useAuditLogs } from "@/hooks/useAuditLogs";
+import { useRefreshAuditLogs } from "@/hooks/useAuditLogs";
 import { useDocker } from "@/hooks/useDocker";
 import {
   formatBytesCompact,
@@ -58,7 +58,7 @@ function matchesFilter(container: ContainerMetrics, filter: ContainerFilter) {
 
 export function ContainersOverview() {
   const { data, error, isLoading, mutate } = useDocker();
-  const { mutate: mutateAuditLogs } = useAuditLogs(30);
+  const refreshAuditLogs = useRefreshAuditLogs();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ContainerFilter>("all");
   const [view, setView] = useState<"cards" | "table">("cards");
@@ -94,7 +94,7 @@ export function ContainersOverview() {
 
   function handleActionComplete() {
     void mutate();
-    void mutateAuditLogs();
+    void refreshAuditLogs();
   }
 
   return (

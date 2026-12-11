@@ -1,9 +1,19 @@
 import useSWR from "swr";
 
 import type { BackupHistory, BackupJob } from "@/lib/backup/types";
+import type { OffsiteTargetView, RestoreRunView } from "@/types/offsite";
 
 export type BackupJobWithHistory = BackupJob & {
   lastHistory?: BackupHistory | null;
+};
+
+export type BackupHistoryUpload = {
+  id: string;
+  targetId: string;
+  status: "PENDING" | "UPLOADING" | "SUCCESS" | "FAILED";
+  error: string | null;
+  completedAt: string | null;
+  target: { name: string };
 };
 
 export type BackupHistoryWithJob = BackupHistory & {
@@ -12,7 +22,10 @@ export type BackupHistoryWithJob = BackupHistory & {
     name: string;
     containerName: string;
     backupType: string;
+    databaseType: string;
+    filePath: string | null;
   };
+  uploads: BackupHistoryUpload[];
 };
 
 type JobsResponse = {
@@ -72,4 +85,20 @@ export function useBackupHistory(limit = 50) {
     isLoading,
     mutate,
   };
+}
+
+export function useOffsiteTargets() {
+  return useSWR<{ status: string; targets: OffsiteTargetView[] }>(
+    "/api/backups/offsite/targets",
+    fetcher,
+    { refreshInterval: 30_000 }
+  );
+}
+
+export function useRestoreRuns(active: boolean) {
+  return useSWR<{ status: string; runs: RestoreRunView[] }>(
+    "/api/backups/restores",
+    fetcher,
+    { refreshInterval: active ? 1_500 : 30_000 }
+  );
 }

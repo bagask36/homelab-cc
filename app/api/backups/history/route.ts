@@ -35,6 +35,18 @@ export async function GET(request: Request) {
             name: true,
             containerName: true,
             backupType: true,
+            databaseType: true,
+            filePath: true,
+          },
+        },
+        uploads: {
+          select: {
+            id: true,
+            targetId: true,
+            status: true,
+            error: true,
+            completedAt: true,
+            target: { select: { name: true } },
           },
         },
       },

@@ -17,6 +17,12 @@ export const auditActionSchema = z.enum([
   "backup.job.delete",
   "backup.job.run",
   "backup.history.delete",
+  "backup.restore",
+  "backup.offsite.upload",
+  "offsite.target.create",
+  "offsite.target.update",
+  "offsite.target.delete",
+  "offsite.target.test",
   "alert.rules.update",
   "notification.channel.create",
   "notification.channel.update",
@@ -39,6 +45,9 @@ export const auditLogSchema = z.object({
 export const auditLogsResponseSchema = z.object({
   status: z.enum(["ok", "unavailable"]),
   logs: z.array(auditLogSchema),
+  total: z.number().int().optional(),
+  page: z.number().int().optional(),
+  pageSize: z.number().int().optional(),
   errors: z.array(z.string()).optional(),
 });
 
@@ -80,6 +89,18 @@ export function auditActionLabel(action: AuditAction): string {
       return "Run backup job";
     case "backup.history.delete":
       return "Delete backup file";
+    case "backup.restore":
+      return "Restore backup";
+    case "backup.offsite.upload":
+      return "Upload backup offsite";
+    case "offsite.target.create":
+      return "Add offsite target";
+    case "offsite.target.update":
+      return "Update offsite target";
+    case "offsite.target.delete":
+      return "Delete offsite target";
+    case "offsite.target.test":
+      return "Test offsite target";
     case "alert.rules.update":
       return "Update alert rules";
     case "notification.channel.create":
@@ -91,4 +112,20 @@ export function auditActionLabel(action: AuditAction): string {
     case "notification.channel.test":
       return "Test notification channel";
   }
+}
+
+export const auditCategories = [
+  { value: "container", label: "Containers" },
+  { value: "tunnel", label: "Tunnel" },
+  { value: "backup", label: "Backups" },
+  { value: "offsite", label: "Offsite" },
+  { value: "ollama", label: "Ollama" },
+  { value: "alert", label: "Alerts" },
+  { value: "notification", label: "Notifications" },
+] as const;
+
+export type AuditCategory = (typeof auditCategories)[number]["value"];
+
+export function isAuditCategory(value: string | null): value is AuditCategory {
+  return auditCategories.some((category) => category.value === value);
 }
