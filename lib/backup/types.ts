@@ -44,6 +44,7 @@ export type UpdateBackupJobInput = z.infer<typeof updateBackupJobSchema>;
 
 export type BackupExecutionResult = {
   success: boolean;
+  historyId?: string;
   fileName?: string;
   filePath?: string;
   fileSizeBytes?: number;

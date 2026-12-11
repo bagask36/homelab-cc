@@ -130,6 +130,8 @@ model BackupHistory {
   startedAt     DateTime     @default(now()) @db.Timestamptz(3)
   completedAt   DateTime?    @db.Timestamptz(3)
 
+  uploads BackupUpload[]
+
   @@index([jobId])
   @@index([startedAt(sort: Desc)])
 }
@@ -181,4 +183,49 @@ model AlertEvent {
 
   @@index([alertKey, resolvedAt])
   @@index([startedAt(sort: Desc)])
+}
+
+enum OffsiteTargetType {
+  S3
+  LOCAL
+}
+
+enum OffsiteUploadStatus {
+  PENDING
+  UPLOADING
+  SUCCESS
+  FAILED
+}
+
+model OffsiteTarget {
+  id            String            @id @default(cuid())
+  name          String
+  type          OffsiteTargetType
+  config        Json
+  enabled       Boolean           @default(true)
+  /// Days to keep copies on this target. Null keeps them forever.
+  retentionDays Int?
+  lastError     String?
+  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime          @updatedAt @db.Timestamptz(3)
+
+  uploads BackupUpload[]
+}
+
+model BackupUpload {
+  id          String              @id @default(cuid())
+  historyId   String
+  history     BackupHistory       @relation(fields: [historyId], references: [id], onDelete: Cascade)
+  targetId    String
+  target      OffsiteTarget       @relation(fields: [targetId], references: [id], onDelete: Cascade)
+  status      OffsiteUploadStatus @default(PENDING)
+  remoteKey   String?
+  sizeBytes   Float?
+  attempts    Int                 @default(0)
+  error       String?
+  startedAt   DateTime            @default(now()) @db.Timestamptz(3)
+  completedAt DateTime?           @db.Timestamptz(3)
+
+  @@unique([historyId, targetId])
+  @@index([targetId, status])
 }

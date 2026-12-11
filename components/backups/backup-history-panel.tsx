@@ -4,15 +4,24 @@ import { useState } from "react";
 import {
   AlertCircleIcon,
   CheckCircle2Icon,
+  CloudIcon,
+  CloudOffIcon,
+  CloudUploadIcon,
   DownloadIcon,
   LoaderCircleIcon,
+  RotateCcwIcon,
   Trash2Icon,
 } from "lucide-react";
 
 import { DashboardPanel } from "@/components/dashboard/panel";
 import { Badge } from "@/components/ui/badge";
+import { RestoreDialog } from "@/components/backups/restore-dialog";
 import { Button } from "@/components/ui/button";
-import type { BackupHistoryWithJob } from "@/hooks/useBackups";
+import { sendJson } from "@/hooks/useAlertSettings";
+import type {
+  BackupHistoryUpload,
+  BackupHistoryWithJob,
+} from "@/hooks/useBackups";
 import { formatBytesCompact } from "@/lib/monitoring/format";
 import { cn } from "@/lib/utils";
 
@@ -43,21 +52,71 @@ function groupByDay(
   return [...groups.entries()];
 }
 
+function UploadBadge({ upload }: { upload: BackupHistoryUpload }) {
+  const name = upload.target.name;
+  if (upload.status === "SUCCESS") {
+    return (
+      <Badge className="gap-1 bg-chart-2/12 text-[11px] text-chart-2" title={`Stored on ${name}`}>
+        <CloudIcon />
+        {name}
+      </Badge>
+    );
+  }
+  if (upload.status === "FAILED") {
+    return (
+      <Badge
+        className="gap-1 bg-chart-5/12 text-[11px] text-chart-5"
+        title={upload.error ?? `Upload to ${name} failed`}
+      >
+        <CloudOffIcon />
+        {name}
+      </Badge>
+    );
+  }
+  return (
+    <Badge className="gap-1 bg-chart-3/12 text-[11px] text-chart-3" title={`Uploading to ${name}`}>
+      <LoaderCircleIcon className="animate-spin" />
+      {name}
+    </Badge>
+  );
+}
+
 type BackupHistoryPanelProps = {
   history: BackupHistoryWithJob[];
   isLoading: boolean;
   onRefresh: () => void;
+  hasOffsiteTargets?: boolean;
 };
 
 export function BackupHistoryPanel({
   history,
   isLoading,
   onRefresh,
+  hasOffsiteTargets = false,
 }: BackupHistoryPanelProps) {
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState<BackupHistoryWithJob | null>(null);
+
+  async function handleUpload(id: string) {
+    setUploadingId(id);
+    try {
+      await sendJson(`/api/backups/history/${id}/offsite`, "POST");
+      onRefresh();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setUploadingId(null);
+    }
+  }
 
   async function handleDelete(id: string) {
-    if (!confirm("Are you sure you want to delete this backup file?")) return;
+    if (
+      !confirm(
+        "Delete this backup? The local file and every offsite copy are removed."
+      )
+    )
+      return;
 
     setDeletingId(id);
     try {
@@ -131,6 +190,18 @@ export function BackupHistoryPanel({
                                 Running
                               </Badge>
                             )}
+                            {isSuccess && !entry.filePath && (
+                              <Badge
+                                variant="outline"
+                                className="text-[11px]"
+                                title="The local file expired; this backup only exists offsite"
+                              >
+                                Offsite only
+                              </Badge>
+                            )}
+                            {entry.uploads?.map((upload) => (
+                              <UploadBadge key={upload.id} upload={upload} />
+                            ))}
                           </div>
                           <p className="font-mono text-xs text-muted-foreground">
                             {new Date(entry.startedAt).toLocaleTimeString(
@@ -159,6 +230,37 @@ export function BackupHistoryPanel({
                         </div>
                         <div className="flex shrink-0 items-center gap-1.5">
                           {isSuccess && entry.fileName && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-8 rounded-lg px-2.5 text-xs"
+                              onClick={() => setRestoring(entry)}
+                            >
+                              <RotateCcwIcon className="size-3.5" />
+                              Restore
+                            </Button>
+                          )}
+                          {isSuccess &&
+                            entry.filePath &&
+                            hasOffsiteTargets &&
+                            entry.uploads?.every((u) => u.status !== "SUCCESS") && (
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label="Upload offsite now"
+                                title="Upload offsite now"
+                                className="text-muted-foreground"
+                                disabled={uploadingId === entry.id}
+                                onClick={() => void handleUpload(entry.id)}
+                              >
+                                {uploadingId === entry.id ? (
+                                  <LoaderCircleIcon className="size-3.5 animate-spin" />
+                                ) : (
+                                  <CloudUploadIcon className="size-3.5" />
+                                )}
+                              </Button>
+                            )}
+                          {isSuccess && entry.fileName && entry.filePath && (
                             <a
                               href={`/api/backups/download/${entry.id}`}
                               download={entry.fileName}
@@ -195,6 +297,14 @@ export function BackupHistoryPanel({
         <div className="py-12 text-center text-sm text-muted-foreground">
           {isLoading ? "Loading backup history…" : "No backup records found"}
         </div>
+      )}
+
+      {restoring && (
+        <RestoreDialog
+          entry={restoring}
+          onClose={() => setRestoring(null)}
+          onFinished={onRefresh}
+        />
       )}
     </DashboardPanel>
   );

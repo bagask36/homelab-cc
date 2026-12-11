@@ -7,6 +7,7 @@ import { writeAuditLog } from "@/lib/audit/logger";
 import type { SessionUser } from "@/lib/auth/session";
 import { dumpDatabase } from "@/lib/backup/database-dump";
 import { archiveContainerFiles } from "@/lib/backup/files-archive";
+import { uploadBackupOffsite } from "@/lib/backup/offsite/uploader";
 import { getBackupDirectory } from "@/lib/backup/retention";
 import type { BackupExecutionResult } from "@/lib/backup/types";
 import { getPrisma } from "@/lib/db/prisma";
@@ -29,7 +30,7 @@ function formatDateForFile(date: Date): string {
   return `${yyyy}${mm}${dd}_${hh}${mi}${ss}`;
 }
 
-async function resolveCurrentContainerId(
+export async function resolveCurrentContainerId(
   nameOrId: string
 ): Promise<string | null> {
   const docker = getDockerClient();
@@ -248,8 +249,17 @@ export async function executeBackupJob(
       message: `Backup completed (${Math.round(stat.size / 1024)} KB, ${durationMs}ms)`,
     });
 
+    // Offsite copies run in the background so the job result isn't held up.
+    void uploadBackupOffsite(history.id).catch((error) => {
+      console.error(
+        "[offsite] Upload after backup failed:",
+        error instanceof Error ? error.message : error
+      );
+    });
+
     return {
       success: true,
+      historyId: history.id,
       fileName,
       filePath: finalFilePath,
       fileSizeBytes: stat.size,

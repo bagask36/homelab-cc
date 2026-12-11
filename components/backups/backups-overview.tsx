@@ -14,11 +14,16 @@ import {
 
 import { BackupHistoryPanel } from "@/components/backups/backup-history-panel";
 import { CreateJobDialog } from "@/components/backups/create-job-dialog";
+import { OffsiteTargetsPanel } from "@/components/backups/offsite-targets-panel";
 import { DashboardPanel } from "@/components/dashboard/panel";
 import { SummaryCard } from "@/components/dashboard/summary-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useBackupHistory, useBackupJobs } from "@/hooks/useBackups";
+import {
+  useBackupHistory,
+  useBackupJobs,
+  useOffsiteTargets,
+} from "@/hooks/useBackups";
 import { formatBytesCompact } from "@/lib/monitoring/format";
 
 export function BackupsOverview() {
@@ -28,6 +33,7 @@ export function BackupsOverview() {
     isLoading: isHistoryLoading,
     mutate: mutateHistory,
   } = useBackupHistory(50);
+  const { data: offsite } = useOffsiteTargets();
 
   const [runningJobId, setRunningJobId] = useState<string | null>(null);
   const [togglingJobId, setTogglingJobId] = useState<string | null>(null);
@@ -314,11 +320,16 @@ export function BackupsOverview() {
         )}
       </DashboardPanel>
 
+      <OffsiteTargetsPanel />
+
       {/* Backup History Panel */}
       <BackupHistoryPanel
         history={history}
         isLoading={isHistoryLoading}
         onRefresh={refreshAll}
+        hasOffsiteTargets={Boolean(
+          offsite?.targets.some((target) => target.enabled)
+        )}
       />
     </div>
   );

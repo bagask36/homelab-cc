@@ -11,6 +11,7 @@ Built with Next.js, TypeScript, Tailwind CSS, Prisma, and PostgreSQL.
 - **Services** — health checks for Docker, PostgreSQL, Redis, Ollama, Open WebUI, Nginx Proxy Manager, Cloudflare Tunnel
 - **Ollama** — load/unload models, run prompts, generate API keys for other apps
 - **Tunnel** — ingress rules, import/apply `config.yml`, reload cloudflared
+- **Backups** — scheduled database + file backups, one-click restore, offsite copies to S3-compatible storage or a NAS folder
 - **Hardware** — CPU/sensor temperatures and disk SMART health (status, temperature, bad sectors, NVMe wear)
 - **Alerts** — CPU, memory, storage, services, containers, tunnel; editable thresholds, mutes, history, and notifications to Telegram, Discord, ntfy or a webhook
 - **History** — metric snapshots in PostgreSQL (live / 1h / 6h / 24h / 7d / 30d)
@@ -213,6 +214,20 @@ The **Hardware** page shows CPU and other hwmon temperatures (no setup needed) a
 Docker blocks raw disk access by default, so in `docker-compose.yml` uncomment `cap_add` and `devices` under `homelab-dashboard` and list your disks (`lsblk -d -o NAME,TYPE`), for example `/dev/sda` and `/dev/nvme0`, then `docker compose up -d`. Running outside Docker as a non-root user, set `SMARTCTL_SUDO=true` and allow `smartctl` in sudoers (`youruser ALL=(root) NOPASSWD: /usr/sbin/smartctl`). `SMARTCTL_PATH` overrides the binary path.
 
 Two alert rules come with it: **CPU temperature** (80/90 °C by default) and **Disk health** (disk temperature 55/65 °C; a failed SMART check is always critical, bad sectors or NVMe media errors are a warning).
+
+## Backup restore & offsite copies
+
+Every successful backup on **Backups** has a **Restore** button. You pick database and/or files, and by default Homelab CC first takes a fresh backup of the current state (so a bad restore can be undone) and stops the app container while its files are replaced. The restore runs in the background and shows its progress, so it survives a Cloudflare Tunnel's 100 s request limit.
+
+- **PostgreSQL**: the database is dropped and recreated, then the dump is loaded with `psql`.
+- **MySQL/MariaDB**: the dump is loaded with `mysql` (mysqldump output already drops tables).
+- **MongoDB**: `mongorestore --archive --drop`.
+- **SQLite**: a new file is built next to the old one and swapped in.
+- **Files**: the archive is extracted back into the container path. Files that are not in the backup are left in place.
+
+Under **Offsite copies**, add an **S3-compatible** target (Backblaze B2, Cloudflare R2, MinIO, Wasabi, AWS) or a **Folder / NAS** target, and press **Test**. After each successful backup the archive is uploaded to every enabled target; failed uploads are retried hourly (3 attempts). Each target has its own retention (or keeps copies forever). When local retention removes a file that has an offsite copy, the entry stays in the history as *Offsite only* and can still be restored: the archive is downloaded first. Deleting a backup from the history removes its offsite copies too; deleting a target keeps the files already stored there.
+
+For a NAS folder, mount it into the container (for example `- /mnt/nas/backups:/offsite:rw` under `volumes`) and use `/offsite` as the target folder. Requires `npx prisma migrate deploy` (the Compose `migrate` service does this).
 
 ## Ollama API keys
 

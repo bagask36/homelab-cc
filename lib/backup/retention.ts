@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
+import { deleteOffsiteCopies } from "@/lib/backup/offsite/uploader";
 import { getPrisma } from "@/lib/db/prisma";
 
 export type PruneResult = {
@@ -23,6 +24,10 @@ export async function pruneExpiredBackups(): Promise<PruneResult> {
         histories: {
           where: {
             status: "SUCCESS",
+            filePath: { not: null },
+          },
+          include: {
+            uploads: { where: { status: "SUCCESS" }, select: { id: true } },
           },
         },
       },
@@ -49,9 +54,17 @@ export async function pruneExpiredBackups(): Promise<PruneResult> {
           }
         }
 
-        await prisma.backupHistory.delete({
-          where: { id: history.id },
-        });
+        if (history.uploads.length > 0) {
+          // An offsite copy still exists: keep the record so it can be restored.
+          await prisma.backupHistory.update({
+            where: { id: history.id },
+            data: { filePath: null },
+          });
+        } else {
+          await prisma.backupHistory.delete({
+            where: { id: history.id },
+          });
+        }
 
         deletedCount += 1;
       }
@@ -83,6 +96,8 @@ export async function deleteBackupFileAndRecord(
   });
 
   if (!history) return false;
+
+  await deleteOffsiteCopies(historyId);
 
   if (history.filePath) {
     try {

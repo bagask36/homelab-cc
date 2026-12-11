@@ -95,6 +95,16 @@ export async function dumpDatabase({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (docker as any).modem.demuxStream(rawStream, stdoutStream, stderrStream);
 
+  // demuxStream never ends its outputs; without this the pipeline below
+  // waits forever and the gzip file is left empty.
+  const endOutputs = () => {
+    stdoutStream.end();
+    stderrStream.end();
+  };
+  rawStream.on("end", endOutputs);
+  rawStream.on("close", endOutputs);
+  rawStream.on("error", (error) => stdoutStream.destroy(error as Error));
+
   const gzip = zlib.createGzip({ level: 6 });
   const fileOut = fs.createWriteStream(outputPath);
 

@@ -17,6 +17,12 @@ export const auditActionSchema = z.enum([
   "backup.job.delete",
   "backup.job.run",
   "backup.history.delete",
+  "backup.restore",
+  "backup.offsite.upload",
+  "offsite.target.create",
+  "offsite.target.update",
+  "offsite.target.delete",
+  "offsite.target.test",
   "alert.rules.update",
   "notification.channel.create",
   "notification.channel.update",
@@ -83,6 +89,18 @@ export function auditActionLabel(action: AuditAction): string {
       return "Run backup job";
     case "backup.history.delete":
       return "Delete backup file";
+    case "backup.restore":
+      return "Restore backup";
+    case "backup.offsite.upload":
+      return "Upload backup offsite";
+    case "offsite.target.create":
+      return "Add offsite target";
+    case "offsite.target.update":
+      return "Update offsite target";
+    case "offsite.target.delete":
+      return "Delete offsite target";
+    case "offsite.target.test":
+      return "Test offsite target";
     case "alert.rules.update":
       return "Update alert rules";
     case "notification.channel.create":
@@ -100,6 +118,7 @@ export const auditCategories = [
   { value: "container", label: "Containers" },
   { value: "tunnel", label: "Tunnel" },
   { value: "backup", label: "Backups" },
+  { value: "offsite", label: "Offsite" },
   { value: "ollama", label: "Ollama" },
   { value: "alert", label: "Alerts" },
   { value: "notification", label: "Notifications" },
