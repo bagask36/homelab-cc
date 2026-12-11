@@ -1,6 +1,10 @@
 import type { SessionUser } from "@/lib/auth/session";
 import { getPrisma, isDatabaseConfigured } from "@/lib/db/prisma";
-import { auditActionSchema, type AuditAction } from "@/types/audit";
+import {
+  auditActionSchema,
+  type AuditAction,
+  type AuditCategory,
+} from "@/types/audit";
 
 export type AuditLogInput = {
   user: SessionUser;
@@ -42,37 +46,84 @@ export async function writeAuditLog(entry: AuditLogInput): Promise<void> {
   }
 }
 
-export async function getRecentAuditLogs(limit = 50) {
+type AuditLogRow = {
+  id: string;
+  timestamp: Date;
+  userId: string;
+  username: string;
+  action: string;
+  target: string;
+  targetName: string | null;
+  success: boolean;
+  message: string | null;
+};
+
+function toAuditEntry(log: AuditLogRow) {
+  const parsedAction = auditActionSchema.safeParse(log.action);
+  if (!parsedAction.success) {
+    return null;
+  }
+
+  return {
+    id: log.id,
+    timestamp: log.timestamp.toISOString(),
+    userId: log.userId,
+    username: log.username,
+    action: parsedAction.data,
+    target: log.target,
+    targetName: log.targetName,
+    success: log.success,
+    message: log.message,
+  };
+}
+
+function isEntry<T>(entry: T | null): entry is T {
+  return entry !== null;
+}
+
+export type AuditLogQuery = {
+  page: number;
+  pageSize: number;
+  q?: string;
+  category?: AuditCategory;
+  status?: "success" | "failed";
+  sort?: "asc" | "desc";
+};
+
+export async function queryAuditLogs(query: AuditLogQuery) {
   if (!isDatabaseConfigured()) {
-    return [];
+    return { logs: [], total: 0 };
   }
 
   const prisma = getPrisma();
-  if (!prisma) return [];
+  if (!prisma) return { logs: [], total: 0 };
 
-  const logs = await prisma.auditLog.findMany({
-    orderBy: { timestamp: "desc" },
-    take: limit,
-  });
+  const q = query.q?.trim();
+  const where = {
+    ...(query.category ? { action: { startsWith: `${query.category}.` } } : {}),
+    ...(query.status ? { success: query.status === "success" } : {}),
+    ...(q
+      ? {
+          OR: [
+            { username: { contains: q, mode: "insensitive" as const } },
+            { target: { contains: q, mode: "insensitive" as const } },
+            { targetName: { contains: q, mode: "insensitive" as const } },
+            { message: { contains: q, mode: "insensitive" as const } },
+            { action: { contains: q, mode: "insensitive" as const } },
+          ],
+        }
+      : {}),
+  };
 
-  return logs
-    .map((log) => {
-      const parsedAction = auditActionSchema.safeParse(log.action);
-      if (!parsedAction.success) {
-        return null;
-      }
+  const [rows, total] = await Promise.all([
+    prisma.auditLog.findMany({
+      where,
+      orderBy: { timestamp: query.sort ?? "desc" },
+      skip: (query.page - 1) * query.pageSize,
+      take: query.pageSize,
+    }),
+    prisma.auditLog.count({ where }),
+  ]);
 
-      return {
-        id: log.id,
-        timestamp: log.timestamp.toISOString(),
-        userId: log.userId,
-        username: log.username,
-        action: parsedAction.data,
-        target: log.target,
-        targetName: log.targetName,
-        success: log.success,
-        message: log.message,
-      };
-    })
-    .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+  return { logs: rows.map(toAuditEntry).filter(isEntry), total };
 }
