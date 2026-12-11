@@ -88,6 +88,14 @@ services:
       - ${BACKUP_SOURCE:-/var/backups/homelab}:${BACKUP_DIR:-/backups}:rw
     # Root required to read the Docker socket on most hosts
     user: "0:0"
+    # Disk health (SMART) on the Hardware page: uncomment and list your disks
+    # (`lsblk -d -o NAME,TYPE` on the host). Temperatures work without this.
+    # cap_add:
+    #   - SYS_RAWIO   # SATA/SAS SMART
+    #   - SYS_ADMIN   # NVMe SMART
+    # devices:
+    #   - /dev/sda
+    #   - /dev/nvme0
     restart: unless-stopped
 
 volumes:

@@ -8,6 +8,8 @@ export const alertTypeSchema = z.enum([
   "service",
   "container",
   "tunnel",
+  "temperature",
+  "disk",
 ]);
 
 export const alertSchema = z.object({
@@ -62,5 +64,9 @@ export function alertTypeLabel(type: AlertType): string {
       return "Container";
     case "tunnel":
       return "Tunnel";
+    case "temperature":
+      return "CPU temperature";
+    case "disk":
+      return "Disk health";
   }
 }
